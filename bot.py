@@ -1,48 +1,55 @@
-from flask import Flask
-import threading
-app = Flask(__name__)
-@app.route('/')
-def home():
-    return "Bot online!"
-def run_web():
-    app.run(host='0.0.0.0', port=10000)
-threading.Thread(target=run_web).start()
 import discord
 from discord.ext import commands
 import os
+from flask import Flask
+import threading
 
-TOKEN = os.getenv("TOKEN")
+app = Flask(__name__)
 
-intents = discord.Intents.all()
+@app.route('/')
+def home():
+    return "Bot online!"
+
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+threading.Thread(target=run_flask, daemon=True).start()
+
+intents = discord.Intents.default()
+intents.message_content = True
 bot = commands.Bot(command_prefix="?", intents=intents)
 
-FOTO_1 = "https://cdn.discordapp.com/attachments/1577306185390887036/1577358360200745051/Screenshot_20261201_131806_Claude.png?ex=6b1044f2&is=6b0ef372&hm=195a2a911c138eae8698d096f7af30938a83a7e352be4bb9a8f2c961d6ff84e3&"
+class PatenteModal(discord.ui.Modal, title="Solicitar Patente"):
+    nome = discord.ui.TextInput(label="Seu nick no jogo", placeholder="Ex: Marcos")
+    motivo = discord.ui.TextInput(label="Por que você merece?", style=discord.TextStyle.paragraph, placeholder="Explica aqui...")
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.send_message(f"✅ Patente solicitada por **{self.nome.value}**!\nMotivo: {self.motivo.value}", ephemeral=True)
+
+class PainelView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Solicitar Patente", style=discord.ButtonStyle.primary, emoji="📜")
+    async def solicitar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(PatenteModal())
+
+@bot.command()
+async def painel(ctx):
+    embed = discord.Embed(title="📜 Solicitar Patente", description="Clique no botão abaixo para solicitar sua patente!", color=discord.Color.blue())
+    await ctx.send(embed=embed, view=PainelView())
+
+@bot.command()
+async def cyber(ctx):
+    await ctx.send("Cyber ativado! 🤖")
+
+@bot.command()
+async def cyber2(ctx):
+    await ctx.send("Cyber2 ativado! 🤖")
 
 @bot.event
 async def on_ready():
-    print(f"LOGADO COMO {bot.user}")
+    print(f"Logado como {bot.user}")
 
-@bot.command()
-async def cyber(ctx, *, f=None):
-    try: await ctx.message.delete()
-    except: pass
-    e = discord.Embed()
-    e.title = "Developed by the administration"
-    e.description = f or "bom dia galera"
-    e.colour = 0x9400D3
-    e.set_image(url=FOTO_1)
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-@bot.command()
-async def cyber2(ctx, *, f=None):
-    try: await ctx.message.delete()
-    except: pass
-    e = discord.Embed()
-    e.title = "Developed by the administration"
-    e.description = f or "bom dia galera"
-    e.colour = 0x9400D3
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-bot.run(TOKEN)
+bot.run(os.getenv("DISCORD_TOKEN"))
