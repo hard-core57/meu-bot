@@ -39,10 +39,105 @@ def saudacao():
         return "Boa noite"
 
 def perguntar_ia(pergunta):
+    sistema = 'Voce e um atendente educado de Discord de um servidor de patente. Responda em portugues, curto e claro. Ajude com patente, compra, Nick, Roblox e duvidas gerais.'
     r = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
-        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+        'https://api.groq.com/openai/v1/chat/completions',
+        headers={'Authorization': 'Bearer ' + str(GROQ_API_KEY), 'Content-Type': 'application/json'},
         json={
-            "model": "llama-3.3-70b-versatile",
-            "messages": [
-                {"role": "system", "content": "Voce e um atendente educado de um servidor de Discord. Responda em portugues, de forma curta e clara
+            'model': 'llama-3.3-70b-versatile',
+            'messages': [
+                {'role': 'system', 'content': sistema},
+                {'role': 'user', 'content': pergunta}
+            ]
+        },
+        timeout=30
+    )
+    return r.json()['choices'][0]['message']['content']
+
+@bot.event
+async def on_ready():
+    print(f"LOGADO COMO {bot.user}")
+
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
+    # IA responde em todo ticket e quando marcarem o bot
+    if message.channel.name.startswith("ticket-") or bot.user.mentioned_in(message):
+        pergunta = message.content.replace(f"<@{bot.user.id}>", "").strip()
+        if pergunta and not pergunta.startswith("?"):
+            try:
+                resposta = perguntar_ia(pergunta)
+                await message.channel.send(resposta[:2000])
+            except Exception as e:
+                print(e)
+    await bot.process_commands(message)
+
+@bot.command()
+async def cyber(ctx, *, f=None):
+    try: await ctx.message.delete()
+    except: pass
+    e = discord.Embed()
+    e.description = f or "bom dia galera"
+    e.colour = 0x9400D3
+    e.set_image(url=FOTO_CYBER)
+    e.set_footer(text="Developed by the administration")
+    await ctx.send(embed=e)
+
+@bot.command()
+async def cyber2(ctx, *, f=None):
+    try: await ctx.message.delete()
+    except: pass
+    e = discord.Embed()
+    e.description = f or "bom dia galera"
+    e.colour = 0x9400D3
+    e.set_footer(text="Developed by the administration")
+    await ctx.send(embed=e)
+
+class FecharView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+    @discord.ui.button(label="Fechar Ticket", style=discord.ButtonStyle.red, emoji="🔒")
+    async def fechar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        cargo_permitido = interaction.guild.get_role(CARGO_ANALISTA_ID)
+        if cargo_permitido not in interaction.user.roles:
+            await interaction.response.send_message("Você não possui permissão para fechar este ticket.", ephemeral=True)
+            return
+        await interaction.response.send_message("Ticket será fechado em 5 segundos...")
+        await asyncio.sleep(5)
+        await interaction.channel.delete()
+
+class PainelView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+    @discord.ui.button(label="Solicitar Patente", style=discord.ButtonStyle.blurple, emoji="💰")
+    async def abrir(self, interaction: discord.Interaction, button: discord.ui.Button):
+        guild = interaction.guild
+        categoria = guild.get_channel(CATEGORIA_TICKET_ID)
+        overwrites = {
+            guild.default_role: discord.PermissionOverwrite(view_channel=False),
+            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
+            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
+        }
+        for cargo_id in CARGOS_ALTOS_IDS:
+            cargo = guild.get_role(cargo_id)
+            if cargo:
+                overwrites[cargo] = discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
+        canal = await guild.create_text_channel(f"ticket-{interaction.user.name}", category=categoria, overwrites=overwrites)
+        await interaction.response.send_message(f"Ticket criado com sucesso! Dirija-se ao canal {canal.mention}", ephemeral=True)
+        s = saudacao()
+        await canal.send(f"{s}, {interaction.user.mention}. Seja bem-vindo ao atendimento.")
+        await canal.send(f"{s}! Eu sou a IA do atendimento. Pode mandar sua duvida que eu respondo na hora.")
+        await canal.send("Para encerrar o atendimento, a administração pode utilizar o botão abaixo.", view=FecharView())
+
+@bot.command()
+async def painel(ctx):
+    e = discord.Embed()
+    e.title = "Atendimento - Solicitação de Patente"
+    e.description = "Para solicitar a sua patente, clique no botão abaixo para abrir um ticket.\n\nO atendimento é privado e somente você e a administração terão acesso."
+    e.colour = 0x9400D3
+    e.set_image(url=FOTO_PAINEL)
+    e.set_footer(text="Developed by the administration")
+    await ctx.send(embed=e, view=PainelView())
+
+bot.run(TOKEN)
