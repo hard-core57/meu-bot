@@ -41,7 +41,7 @@ async def cyber(ctx, *, f=None):
     except: pass
     e = discord.Embed()
     e.title = "Developed by the administrator"
-    e.description = f"bom dia galera"
+    e.description = f if f else "bom dia galera"
     e.colour = 0x9400D3
     e.set_footer(text="Developed by the administrator")
     await ctx.send(embed=e)
@@ -52,7 +52,7 @@ async def cyber2(ctx, *, f=None):
     except: pass
     e = discord.Embed()
     e.title = "Developed by the administrator"
-    e.description = f"bom dia galera"
+    e.description = f if f else "bom dia galera"
     e.colour = 0x9400D3
     e.set_footer(text="Developed by the administrator")
     await ctx.send(embed=e)
