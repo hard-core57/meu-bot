@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 import os
 import asyncio
+import requests
 from datetime import datetime, timezone, timedelta
 from flask import Flask
 import threading
@@ -15,6 +16,7 @@ def run_web():
 threading.Thread(target=run_web, daemon=True).start()
 
 TOKEN = os.getenv("TOKEN")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 intents = discord.Intents.all()
 bot = commands.Bot(command_prefix="?", intents=intents)
@@ -36,90 +38,11 @@ def saudacao():
     else:
         return "Boa noite"
 
-@bot.event
-async def on_ready():
-    print(f"LOGADO COMO {bot.user}")
-
-@bot.command()
-async def cyber(ctx, *, f=None):
-    try: await ctx.message.delete()
-    except: pass
-    e = discord.Embed()
-    e.description = f or "bom dia galera"
-    e.colour = 0x9400D3
-    e.set_image(url=FOTO_CYBER)
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-@bot.command()
-async def cyber2(ctx, *, f=None):
-    try: await ctx.message.delete()
-    except: pass
-    e = discord.Embed()
-    e.description = f or "bom dia galera"
-    e.colour = 0x9400D3
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-class FecharView(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-    @discord.ui.button(label="Fechar Ticket", style=discord.ButtonStyle.red, emoji="🔒")
-    async def fechar(self, interaction: discord.Interaction, button: discord.ui.Button):
-        cargo_permitido = interaction.guild.get_role(CARGO_ANALISTA_ID)
-        if cargo_permitido not in interaction.user.roles:
-            await interaction.response.send_message("Você não possui permissão para fechar este ticket.", ephemeral=True)
-            return
-        await interaction.response.send_message("Ticket será fechado em 5 segundos...")
-        await asyncio.sleep(5)
-        await interaction.channel.delete()
-
-class PainelView(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-    @discord.ui.button(label="Solicitar Patente", style=discord.ButtonStyle.blurple, emoji="💰")
-    async def abrir(self, interaction: discord.Interaction, button: discord.ui.Button):
-        guild = interaction.guild
-        categoria = guild.get_channel(CATEGORIA_TICKET_ID)
-        overwrites = {
-            guild.default_role: discord.PermissionOverwrite(view_channel=False),
-            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
-            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
-        }
-        for cargo_id in CARGOS_ALTOS_IDS:
-            cargo = guild.get_role(cargo_id)
-            if cargo:
-                overwrites[cargo] = discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True)
-        canal = await guild.create_text_channel(f"ticket-{interaction.user.name}", category=categoria, overwrites=overwrites)
-        await interaction.response.send_message(f"Ticket criado com sucesso! Dirija-se ao canal {canal.mention}", ephemeral=True)
-        s = saudacao()
-        await canal.send(f"{s}, {interaction.user.mention}. Seja bem-vindo ao atendimento.")
-        await canal.send(f"{s}! Em que posso ajudá-lo?")
-        await canal.send("Para encerrar o atendimento, a administração pode utilizar o botão abaixo.", view=FecharView())
-        def check(m):
-            return m.author == interaction.user and m.channel == canal
-        try:
-            await bot.wait_for('message', check=check, timeout=300)
-        except asyncio.TimeoutError:
-            await canal.send("Atendimento encerrado por inatividade. Caso necessite de suporte, abra um novo ticket.")
-            return
-        await canal.send("Entendido. Solicito que o senhor envie, em uma única mensagem, o seu Nick do Discord, o seu Nick do Roblox e a comprovação da sua compra.")
-        try:
-            await bot.wait_for('message', check=check, timeout=600)
-        except asyncio.TimeoutError:
-            await canal.send("Atendimento encerrado por inatividade. Caso necessite de suporte, abra um novo ticket.")
-            return
-        await canal.send(f"Perfeito. Irei solicitar um analista para verificar a sua comprovação <@&{CARGO_ANALISTA_ID}>. Ressalto que a apresentação de uma comprovação falsa resultará em exílio.")
-        await canal.send("A partir deste momento, um atendente assumirá o seu atendimento. Por gentileza, aguarde.")
-
-@bot.command()
-async def painel(ctx):
-    e = discord.Embed()
-    e.title = "Atendimento - Solicitação de Patente"
-    e.description = "Para solicitar a sua patente, clique no botão abaixo para abrir um ticket.\n\nO atendimento é privado e somente você e a administração terão acesso."
-    e.colour = 0x9400D3
-    e.set_image(url=FOTO_PAINEL)
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e, view=PainelView())
-
-bot.run(TOKEN)
+def perguntar_ia(pergunta):
+    r = requests.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"},
+        json={
+            "model": "llama-3.3-70b-versatile",
+            "messages": [
+                {"role": "system", "content": "Voce e um atendente educado de um servidor de Discord. Responda em portugues, de forma curta e clara
