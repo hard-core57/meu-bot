@@ -52,4 +52,4 @@ async def cyber2(ctx):
 async def on_ready():
     print(f"Logado como {bot.user}")
 
-bot.run(os.getenv("DISCORD_TOKEN"))
+bot.run(os.getenv("TOKEN"))
