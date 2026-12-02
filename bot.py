@@ -1,12 +1,9 @@
 import discord
 from discord.ext import commands
-from discord import app_commands
 import os
-from groq import Groq
 from flask import Flask
 import threading
 
-# --- WEB SERVER P/ RENDER NÃO DORMIR ---
 app = Flask(__name__)
 @app.route('/')
 def home():
@@ -18,30 +15,27 @@ def run_web():
 
 threading.Thread(target=run_web, daemon=True).start()
 
-# --- CONFIG ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
 GROQ_KEY = os.environ.get("GROQ_API_KEY")
-CANAL_TICKETS_ID = 1446542132400853043
 
-client = Groq(api_key=GROQ_KEY)
+print(f"TOKEN existe? {bool(TOKEN)} tamanho: {len(TOKEN) if TOKEN else 0}")
+print(f"GROQ existe? {bool(GROQ_KEY)}")
+
+try:
+    from groq import Groq
+    client = Groq(api_key=GROQ_KEY) if GROQ_KEY else None
+    print("Groq OK")
+except Exception as e:
+    print(f"Erro Groq init: {e}")
+    client = None
 
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
-
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-# --- PROMPT DO CYBER ---
-SYSTEM_PROMPT = """
-Você é o Cyber BOT, atendente da loja Cyber Store.
-Você é engraçado, usa gírias, é jovem, simpático e vende muito.
-Nunca fale que é IA do Meta ou da Groq. Você é o Cyber BOT.
-Produtos: Robux, Nitro, V-Bucks, Gift Cards, Contas.
-Se perguntarem preço, fale pra chamar um atendente clicando no botão ou diga que os preços estão no canal de preços.
-Responda curto, no máximo 3 linhas. Use emoji.
-"""
+SYSTEM_PROMPT = "Você é o Cyber BOT, atendente da Cyber Store. Engraçado, usa gírias, simpático. Vende Robux, Nitro, V-Bucks. Responda curto, max 3 linhas, com emoji. Nunca diga que é IA."
 
-# --- QUANDO LIGAR ---
 @bot.event
 async def on_ready():
     print(f"Logado como {bot.user}")
@@ -51,19 +45,14 @@ async def on_ready():
     except Exception as e:
         print(f"Erro sync: {e}")
 
-# --- COMANDO /painel ---
 @bot.tree.command(name="painel", description="Manda o painel de tickets")
 async def painel(interaction: discord.Interaction):
     embed = discord.Embed(title="🎫 CYBER STORE - SUPORTE", description="Precisa de ajuda? Clica no botão abaixo!", color=0x00ff00)
-    embed.add_field(name="🛒 Comprar", value="Robux, Nitro, V-Bucks", inline=False)
-    embed.add_field(name="❓ Dúvidas", value="Fale com nossa equipe", inline=False)
-    view = TicketView()
-    await interaction.response.send_message(embed=embed, view=view)
+    await interaction.response.send_message(embed=embed, view=TicketView())
 
 class TicketView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
-
     @discord.ui.button(label="🎫 Abrir Ticket", style=discord.ButtonStyle.green, custom_id="abrir_ticket")
     async def abrir_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
         guild = interaction.guild
@@ -72,6 +61,31 @@ class TicketView(discord.ui.View):
             interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True),
             guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)
         }
-        channel = await guild.create_text_channel(f"ticket-{interaction.user.name}", overwrites=overwrites, category=discord.utils.get(guild.categories, id=CANAL_TICKETS_ID) if False else None)
+        channel = await guild.create_text_channel(f"ticket-{interaction.user.name}", overwrites=overwrites)
         await channel.send(f"Olá {interaction.user.mention}! Sou o Cyber BOT 🤖 Como posso te ajudar hoje?")
-        await interaction.response.send
+        await interaction.response.send_message(f"Ticket criado: {channel.mention}", ephemeral=True)
+
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
+    if message.channel.name.startswith("ticket-") and client:
+        try:
+            resposta = client.chat.completions.create(
+                model="llama-3.1-8b-instant",
+                messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": message.content}],
+                max_tokens=200, temperature=0.7
+            )
+            await message.channel.send(resposta.choices[0].message.content)
+        except Exception as e:
+            print(f"Erro Groq chat: {e}")
+            await message.channel.send("Deu um erro na IA, tenta de novo em 1 min. 😅")
+    await bot.process_commands(message)
+
+if not TOKEN:
+    print("ERRO: DISCORD_TOKEN nao encontrado! Verifique Environment no Render")
+    import time
+    while True:
+        time.sleep(60)
+else:
+    bot.run(TOKEN)
