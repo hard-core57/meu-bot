@@ -72,3 +72,5 @@ async def on_message(message):
         if "nitro" in texto:
             await message.channel.send("Nitro 1 mês por R$ 25! Quer que eu já separe pra tu? ⚡")
             return
+keep_alive()
+bot.run(os.getenv("DISCORD_TOKEN"))
