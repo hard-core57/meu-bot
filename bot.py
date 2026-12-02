@@ -1,88 +1,77 @@
-import os
 import discord
 from discord.ext import commands
 from discord import app_commands
+import os
+from groq import Groq
 from flask import Flask
 import threading
-from groq import Groq
 
-TOKEN = os.getenv("TOKEN")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-CATEGORIA_TICKET_ID = 1448061908427501643
-CANAL_PAINEL_ID = 1448061920913268835
-
-client_groq = Groq(api_key=GROQ_API_KEY)
-
+# --- WEB SERVER P/ RENDER NÃO DORMIR ---
 app = Flask(__name__)
 @app.route('/')
 def home():
-    return "Bot online!"
+    return "Cyber BOT Online!"
+
 def run_web():
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
 
+threading.Thread(target=run_web, daemon=True).start()
+
+# --- CONFIG ---
+TOKEN = os.environ.get("DISCORD_TOKEN")
+GROQ_KEY = os.environ.get("GROQ_API_KEY")
+CANAL_TICKETS_ID = 1446542132400853043
+
+client = Groq(api_key=GROQ_KEY)
+
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
-intents.guilds = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 
+# --- PROMPT DO CYBER ---
+SYSTEM_PROMPT = """
+Você é o Cyber BOT, atendente da loja Cyber Store.
+Você é engraçado, usa gírias, é jovem, simpático e vende muito.
+Nunca fale que é IA do Meta ou da Groq. Você é o Cyber BOT.
+Produtos: Robux, Nitro, V-Bucks, Gift Cards, Contas.
+Se perguntarem preço, fale pra chamar um atendente clicando no botão ou diga que os preços estão no canal de preços.
+Responda curto, no máximo 3 linhas. Use emoji.
+"""
+
+# --- QUANDO LIGAR ---
 @bot.event
 async def on_ready():
-    print(f"LOGADO COMO {bot.user}")
+    print(f"Logado como {bot.user}")
     try:
         synced = await bot.tree.sync()
         print(f"Sincronizado {len(synced)} comandos")
     except Exception as e:
-        print(e)
+        print(f"Erro sync: {e}")
 
-@bot.event
-async def on_message(message):
-    if message.author.bot:
-        return
-    # Aceita qualquer canal que comece com ticket, atendimento, etc.
-    nome = getattr(message.channel, "name", "") or ""
-    nome = nome.lower()
-    if nome.startswith("ticket") or nome.startswith("atendimento") or nome.startswith("🎫"):
-        try:
-            resposta = client_groq.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=[
-                    {"role": "system", "content": "Você é um atendente virtual de uma loja no Discord. Seja educado, rápido e útil."},
-                    {"role": "user", "content": message.content}
-                ],
-                temperature=0.7,
-                max_tokens=500
-            )
-            await message.channel.send(resposta.choices[0].message.content)
-        except Exception as e:
-            print(f"Erro Groq: {e}")
-            await message.channel.send("Deu um erro na IA, tenta de novo em 1 min.")
-    await bot.process_commands(message)
-
-@bot.tree.command(name="painel", description="Envia o painel de tickets")
+# --- COMANDO /painel ---
+@bot.tree.command(name="painel", description="Manda o painel de tickets")
 async def painel(interaction: discord.Interaction):
-    if not interaction.user.guild_permissions.administrator:
-        await interaction.response.send_message("Só admin pode usar.", ephemeral=True)
-        return
-    embed = discord.Embed(title="🎫 Atendimento", description="Clique no botão abaixo para abrir um ticket.", color=discord.Color.blue())
-    view = discord.ui.View(timeout=None)
-    botao = discord.ui.Button(label="Abrir Ticket", style=discord.ButtonStyle.green, emoji="🎫", custom_id="abrir_ticket")
-    async def abrir_callback(interaction2: discord.Interaction):
-        guild = interaction2.guild
-        categoria = guild.get_channel(CATEGORIA_TICKET_ID)
-        overwrites = {
-            guild.default_role: discord.PermissionOverwrite(view_channel=False),
-            interaction2.user: discord.PermissionOverwrite(view_channel=True, send_messages=True, read_message_history=True),
-            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)
-        }
-        canal = await guild.create_text_channel(name=f"ticket-{interaction2.user.name}", category=categoria, overwrites=overwrites)
-        await interaction2.response.send_message(f"Ticket criado: {canal.mention}", ephemeral=True)
-        await canal.send(f"Olá {interaction2.user.mention}! Como posso ajudar?")
-    botao.callback = abrir_callback
-    view.add_item(botao)
+    embed = discord.Embed(title="🎫 CYBER STORE - SUPORTE", description="Precisa de ajuda? Clica no botão abaixo!", color=0x00ff00)
+    embed.add_field(name="🛒 Comprar", value="Robux, Nitro, V-Bucks", inline=False)
+    embed.add_field(name="❓ Dúvidas", value="Fale com nossa equipe", inline=False)
+    view = TicketView()
     await interaction.response.send_message(embed=embed, view=view)
 
-threading.Thread(target=run_web, daemon=True).start()
-bot.run(TOKEN)
+class TicketView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="🎫 Abrir Ticket", style=discord.ButtonStyle.green, custom_id="abrir_ticket")
+    async def abrir_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
+        guild = interaction.guild
+        overwrites = {
+            guild.default_role: discord.PermissionOverwrite(view_channel=False),
+            interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True),
+            guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)
+        }
+        channel = await guild.create_text_channel(f"ticket-{interaction.user.name}", overwrites=overwrites, category=discord.utils.get(guild.categories, id=CANAL_TICKETS_ID) if False else None)
+        await channel.send(f"Olá {interaction.user.mention}! Sou o Cyber BOT 🤖 Como posso te ajudar hoje?")
+        await interaction.response.send
