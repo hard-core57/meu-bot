@@ -21,58 +21,19 @@ bot = commands.Bot(command_prefix="?", intents=intents)
 FOTO_CYBER = "https://cdn.discordapp.com/attachments/1577306185390887036/1577358360200745051/Screenshot_20261201_131806_Claude.png?ex=6b1044f2&is=6b0ef372&hm=195a2a911c138eae8698d096f7af30938a83a7e352be4bb9a8f2c961d6ff84e3&"
 IMAGEM_ENTRADA = "https://cdn.discordapp.com/attachments/1539682343596331060/1577686151928746115/Screenshot_20261129_173901_Discord.jpg?ex=6b11763a&is=6b1024ba&hm=9ca68d275b32dc9135c208600c4e904ee8431da7f65a0316d4299cc3dc02ed74&"
 
-@bot.event
-async def on_ready():
-    print(f"LOGADO COMO {bot.user}")
+# TROCA PELO ID DO CANAL DE BOAS-VINDAS
+CANAL_BOAS_VINDAS_ID = 123456789012345678
 
-@bot.command()
-async def cyber(ctx, *, f=None):
-    try:
-        await ctx.message.delete()
-    except:
-        pass
-    e = discord.Embed()
-    e.description = f or "bom dia galera"
-    e.colour = 0x9400D3
-    e.set_image(url=FOTO_CYBER)
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-@bot.command()
-async def cyber2(ctx, *, f=None):
-    try:
-        await ctx.message.delete()
-    except:
-        pass
-    e = discord.Embed()
-    e.description = f or "bom dia galera"
-    e.colour = 0x9400D3
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-@bot.command(name="entrada")
-async def entrada(ctx, membro: discord.Member = None):
-    try:
-        await ctx.message.delete()
-    except:
-        pass
-
-    alvo = membro or ctx.author
-
+def criar_embed_entrada(membro):
     texto = f"""⚡ **CYBER - MÁS VINDAS** ⚡
 🛡️ **BEM-VINDO À CYBER!** 🛡️
 
-{alvo.mention}, bem-vindo à Cyber. Antes de tudo, tenha em mente que você não é especial. E também é bem provável que ninguém aqui se importe com você.
+{membro.mention}, seja bem-vindo à Cyber. Antes de qualquer coisa, tenha em mente que o senhor não é especial. Ademais, é bem provável que ninguém aqui se importe com o senhor.
 
-Agora que você chegou aqui, primeiro vá ao canal <#1577326765263683654> e se verifique.
+Agora que o senhor ingressou, dirija-se primeiramente ao canal <#1577326765263683654> e realize a sua verificação.
 
-Depois disso, caso tenha comprado sua patente, peço que envie a solicitação e a comprovação da compra em <#1577130058798080030>. Logo após, volte às suas atividades.
+Posteriormente, caso o senhor tenha adquirido sua patente, solicitamos que envie a requisição juntamente com a comprovação da compra no canal <#1577130058798080030>. Após isso, retorne às suas atividades.
 
-Lembre-se de que tudo está sendo observado e avaliado. Tenha um bom dia."""
+Ressaltamos que todas as suas ações estão sendo observadas e avaliadas. Desejamos ao senhor um bom dia."""
 
-    e = discord.Embed(description=texto, colour=0x9400D3)
-    e.set_image(url=IMAGEM_ENTRADA)
-    e.set_footer(text="Developed by the administration")
-    await ctx.send(embed=e)
-
-bot.run(os.getenv("DISCORD_TOKEN"))
+    e = discord.Embed(description=texto, colour
