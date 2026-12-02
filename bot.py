@@ -21,7 +21,9 @@ async def on_member_join(member):
     if canal:
         embed = discord.Embed(
             title="👉 Entrada Cibernética 👈",
-            description=f"O membro {member.mention} ingressou oficialmente na `Divisão`.\n\nSeja bem-vindo(a) ao sistema. Demonstre seu potencial e honre a Divisão.",
+            description=f"""O membro {member.mention} ingressou oficialmente na `Divisão`.
+
+Seja bem-vindo(a) ao sistema. Demonstre seu potencial e honre a Divisão.""",
             color=0x00FF00
         )
         embed.set_author(name="Comando de Defesa Cibernética")
@@ -38,4 +40,24 @@ async def on_member_remove(member):
     if canal:
         embed = discord.Embed(
             title="👈 Saída Cibernética 👈",
-            description=f"O membro {member.mention} se retirou oficialmente da `Divisão`.\n\nTeria sido uma retirada estratégica, ou apenas um ato de covardia?\n\nReconhecemos que nem todos possuem o potencial necessário para servir a algo maior
+            description=f"""O membro {member.mention} se retirou oficialmente da `Divisão`.
+
+Teria sido uma retirada estratégica, ou apenas um ato de covardia?
+
+Reconhecemos que nem todos possuem o potencial necessário para servir a algo maior. Desejamos-lhe uma ótima trajetória em sua carreira. Entretanto, certifique-se de não retornar.
+
+Infelizmente, não aceitamos pessoas fracas. 😎""",
+            color=0xFF0000
+        )
+        embed.set_author(name="Comando de Defesa Cibernética")
+        embed.set_thumbnail(url=member.display_avatar.url)
+        embed.set_footer(text="Cyber • Sistema de Saída")
+        await canal.send(embed=embed)
+
+# ========== LIGA O BOT ==========
+TOKEN = os.getenv("DISCORD_TOKEN")
+
+if not TOKEN:
+    print("ERRO: DISCORD_TOKEN não encontrado no Render!")
+else:
+    bot.run(TOKEN)
