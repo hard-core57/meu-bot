@@ -47,4 +47,13 @@ def fazer_entrada(m):
     e2 = discord.Embed(description=texto)
     e2.colour = 0x9400D3
     e2.set_author(name="Comando de Defesa Cibernética")
-    e
+    e2.set_footer(text="Developed by the administration")
+    return e2
+
+@bot.event
+async def on_ready():
+    print("LOGADO")
+
+@bot.event
+async def on_member_join(member):
+    canal =
