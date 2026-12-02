@@ -32,28 +32,4 @@ def fazer_entrada(m):
     h = "falarão por você.\n\n"
     i = "**📋 PRIMEIROS PASSOS**\n\n"
     j = "Vá primeiro ao canal "
-    k = "<#1577326765263683654> "
-    l = "e realize sua verificação.\n\n"
-    m2 = "Caso tenha comprado uma "
-    n = "patente, envie sua solicitação "
-    o = "com a devida comprovação "
-    p = "no canal "
-    q = "<#1577130058798080030>. "
-    r = "Após isso, poderá retornar "
-    s = "às atividades.\n\n"
-    t = "**Tudo está sendo observado "
-    u = "e avaliado.**"
-    texto = a+b+c+d+e+f+g+h+i+j+k+l+m2+n+o+p+q+r+s+t+u
-    e2 = discord.Embed(description=texto)
-    e2.colour = 0x9400D3
-    e2.set_author(name="Comando de Defesa Cibernética")
-    e2.set_footer(text="Developed by the administration")
-    return e2
-
-@bot.event
-async def on_ready():
-    print("LOGADO")
-
-@bot.event
-async def on_member_join(member):
-    canal =
+    k = "<#157732676
