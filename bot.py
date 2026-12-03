@@ -4,7 +4,7 @@ from flask import Flask;
 import discord;
 from discord.ext import commands;
 app = Flask(__name__);
-@app.route('/') #x
+@app.route('/')
 def home():
  return "ok";
 def site():
@@ -32,10 +32,10 @@ def cargo_p(member):
    if s in n:
     return n;
  return "Sem cargo";
-@bot.event #x
+@bot.event
 async def on_ready():
  print("on");
-@bot.event #x
+@bot.event
 async def on_member_join(member):
  c = bot.get_channel(CANAL);
  if not c:
@@ -53,7 +53,7 @@ async def on_member_join(member):
  e.set_thumbnail(url=u);
  e.set_footer(text="CYBER - ENTRADA");
  await c.send(embed=e);
-@bot.event #x
+@bot.event
 async def on_member_remove(member):
  c = bot.get_channel(CANAL);
  if not c:
@@ -70,4 +70,39 @@ async def on_member_remove(member):
  e.set_thumbnail(url=u);
  e.set_footer(text="CYBER - SAÍDA");
  await c.send(embed=e);
-@bot.command(name="perfil") #x
+@bot.command(name="perfil")
+async def perfil(ctx, member=None):
+ if member is None:
+  member = ctx.author;
+ d = member.joined_at.strftime('%d/%m/%Y %H:%M:%S');
+ if member.status == discord.Status.online:
+  st = "Online";
+ elif member.status == discord.Status.idle:
+  st = "Ausente";
+ elif member.status == discord.Status.dnd:
+  st = "Não Perturbe";
+ else:
+  st = "Offline";
+ cg = cargo_p(member);
+ subs = [];
+ for r in member.roles:
+  if r.name == "@everyone":
+   continue;
+  if r.name == cg:
+   continue;
+  subs.append(r.name);
+ if len(subs) == 0:
+  stxt = "Nenhum";
+ else:
+  stxt = "\n".join(subs);
+ em = bot.get_emoji(EID);
+ if em:
+  et = str(em);
+ else:
+  et = "";
+ titulo = member.display_name;
+ titulo += " " + et;
+ desc = "CYBER - COMANDO DE DEFESA";
+ desc += "\nCYBER 2 - CIBERNÉTICA";
+ desc += "\n\n" + member.mention;
+ desc += "\n" +
