@@ -19,8 +19,8 @@ intents.message_content = True
 intents.presences = True
 bot = commands.Bot(command_prefix=("!", "?"), intents=intents, help_command=None)
 EID = 1577842436909170782
-FOTO_CYBER = 1577984971984076823
 CANAL = 1574583965073801266
+FOTO = "https://cdn.discordapp.com/attachments/1539682343596331060/1577984971899936808/Screenshot_20261201_131806_Claude.png?ex=6b128c86&is=6b113b06&hm=55ecb0165bf286d3ecb6509f116acac2e93e724572860e4c4f1f1474b653f7fd&"
 N = chr(10)
 ARROBA = chr(64)
 EVERY = ARROBA + "everyone"
@@ -104,14 +104,7 @@ async def cyber(ctx, *, texto=None):
  e = discord.Embed()
  e.description = texto
  e.colour = 0x9B00FF
- if len(ctx.message.attachments) > 0:
-  e.set_image(url=ctx.message.attachments[0].url)
- else:
-  em2 = bot.get_emoji(FOTO_CYBER)
-  if em2:
-   e.set_image(url=em2.url)
-  else:
-   e.set_image(url="https://cdn.discordapp.com/emojis/1577984971984076823.png")
+ e.set_image(url=FOTO)
  e.set_footer(text="Developed by the administration")
  await ctx.send(embed=e)
 @bot.command()
@@ -174,7 +167,7 @@ async def perfil(ctx):
  info += "Subs:"
  info += N
  info += stxt
- e.add_field("INFO", info)
+ e.add_field(name="INFO", value=info)
  car = "Obrigado por fazer parte da Divisao."
  car += N
  car += "Sua dedicacao faz a diferenca em cada missao."
@@ -183,7 +176,7 @@ async def perfil(ctx):
  car += N
  car += N
  car += "VOCE E ESSENCIAL"
- e.add_field("CARREIRA", car)
+ e.add_field(name="CARREIRA", value=car)
  e.set_footer(text="CYBER - PERFIL")
  await ctx.send(embed=e)
 T = os.getenv("DISCORD_TOKEN")
