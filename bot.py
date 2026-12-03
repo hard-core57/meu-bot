@@ -46,7 +46,45 @@ async def on_member_join(member):
  c = bot.get_channel(CANAL)
  if not c:
   return
- t = "Comando de Defesa Cibernética"
+ t = "Comando de Defesa Cibernetica"
  t += N
  t += N
- t += "👉 Entrada Cibernética 
+ t += "Entrada Cibernetica"
+ t += N
+ t += N
+ t += "O membro "
+ t += member.mention
+ t += " ingressou oficialmente na Divisao."
+ t += N
+ t += N
+ t += "Seja bem-vindo(a) ao sistema."
+ t += N
+ t += "Demonstre seu potencial e honre a Divisao."
+ e = discord.Embed(title="Comando de Defesa Cibernetica")
+ e.description = t
+ e.colour = 0x00FF00
+ u = member.display_avatar.url
+ e.set_thumbnail(url=u)
+ e.set_footer(text="Cyber - Sistema de Entrada")
+ await c.send(embed=e)
+@bot.event
+async def on_member_remove(member):
+ c = bot.get_channel(CANAL)
+ if not c:
+  return
+ a = "O membro "
+ a += member.mention
+ t = a + " saiu da Divisao."
+ t += N
+ t += N
+ t += "Nao aceitamos fracos."
+ t += N
+ t += "CYBER - SAIDA"
+ e = discord.Embed(title="CYBER - SAIDA")
+ e.description = t
+ e.colour = 0xFF0000
+ u = member.display_avatar.url
+ e.set_thumbnail(url=u)
+ e.set_footer(text="CYBER - SAIDA")
+ await c.send(embed=e)
+@bot.command(name
