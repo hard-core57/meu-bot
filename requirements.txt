@@ -1,3 +1,4 @@
-Flask
 discord.py
-groq
+openai
+requests
+python-dotenv
