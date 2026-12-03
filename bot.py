@@ -87,4 +87,53 @@ async def on_member_remove(member):
  e.set_thumbnail(url=u)
  e.set_footer(text="CYBER - SAIDA")
  await c.send(embed=e)
-@bot.command(name
+@bot.command()
+async def cyber(ctx, *, texto=None):
+ if texto is None:
+  texto = ""
+ t = texto
+ t += N
+ t += N
+ t += "Developed by the administration"
+ e = discord.Embed(title=ctx.author.display_name)
+ e.description = t
+ e.colour = 0x9B00FF
+ u = ctx.author.display_avatar.url
+ e.set_thumbnail(url=u)
+ e.set_footer(text="Developed by the administration")
+ await ctx.send(embed=e)
+@bot.command()
+async def cyber2(ctx, *, texto=None):
+ if texto is None:
+  texto = ""
+ t = texto
+ t += N
+ t += N
+ t += "Developed by the administration"
+ e = discord.Embed(title=ctx.author.display_name)
+ e.description = t
+ e.colour = 0x9B00FF
+ e.set_footer(text="Developed by the administration")
+ await ctx.send(embed=e)
+@bot.command()
+async def perfil(ctx, member=None):
+ if member is None:
+  member = ctx.author
+ try:
+  d = member.joined_at.strftime('%d/%m/%Y %H:%M:%S')
+ except:
+  d = "Nao sei"
+ if member.status == discord.Status.online:
+  st = "Online"
+ elif member.status == discord.Status.idle:
+  st = "Ausente"
+ elif member.status == discord.Status.dnd:
+  st = "Nao Perturbe"
+ else:
+  st = "Offline"
+ cg = cargo_p(member)
+ subs = []
+ for r in member.roles:
+  if r.name == "@everyone":
+   continue
+  if r.name ==
