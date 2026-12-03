@@ -1,6 +1,5 @@
 import os
 import threading
-from datetime import datetime, timezone
 from flask import Flask
 import discord
 from discord.ext import commands
@@ -21,11 +20,48 @@ intents.members = True
 intents.message_content = True
 intents.presences = True
 
-bot = commands.Bot(command_prefix="!", intents=intents)
+bot = commands.Bot(command_prefix=["!", "?"], intents=intents)
+
+EMOJI_ID = 1577842436909170782
+
+# ========== CARGOS PRINCIPAIS QUE O BOT TEM QUE IDENTIFICAR ==========
+CARGOS_HIERARQUIA = [
+    "CR",
+    "2° CRD",
+    "DN",
+    "CMT",
+    "SCMT",
+    "Alto Escalão",
+    "STA",
+    "Chefe de Operações",
+    "Coordenador de Intelig",
+    "Analista Estratégico",
+    "Especialista em Cript",
+    "Operador de Rede",
+    "Técnico de Monitora",
+    "Aprendiz",
+    "Candidato",
+]
+
+def pegar_cargo_principal(member):
+    nomes = [r.name for r in member.roles]
+    for cargo in CARGOS_HIERARQUIA:
+        for nome in nomes:
+            if cargo.lower() in nome.lower():
+                return nome
+    return "Sem cargo"
+
+def pegar_cor_cargo(member):
+    nome_principal = pegar_cargo_principal(member)
+    for r in member.roles:
+        if r.name == nome_principal:
+            return r.color if r.color.value != 0 else 0x2B2D31
+    return 0x2B2D31
 
 @bot.event
 async def on_ready():
     print(f"Bot online como {bot.user}")
+    print(f"Emoji achado: {bot.get_emoji(EMOJI_ID)}")
 
 # ========== ENTRADA ==========
 @bot.event
@@ -59,48 +95,4 @@ Teria sido uma retirada estratégica, ou apenas um ato de covardia?
 
 Reconhecemos que nem todos possuem o potencial necessário para servir a algo maior. Desejamos-lhe uma ótima trajetória em sua carreira. Entretanto, certifique-se de não retornar.
 
-Infelizmente, não aceitamos pessoas fracas. 😎""",
-            color=0xFF0000
-        )
-        embed.set_author(name="Comando de Defesa Cibernética")
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.set_footer(text="Cyber • Sistema de Saída")
-        await canal.send(embed=embed)
-
-# ========== PERFIL - VERSÃO FINAL DO ÁUDIO ==========
-@bot.command(name="perfil")
-async def perfil(ctx, member: discord.Member = None):
-    if member is None:
-        member = ctx.author
-
-    entrou = member.joined_at
-    status_map = {
-        discord.Status.online: "🟢 Online",
-        discord.Status.idle: "🟡 Ausente",
-        discord.Status.dnd: "🔴 Não perturbe",
-        discord.Status.offline: "⚫ Offline"
-    }
-    status_texto = status_map.get(member.status, "🟢 Online")
-    cargo_atual = member.top_role.name if len(member.roles) > 1 else "Sem cargo"
-
-    embed = discord.Embed(
-        title=f"{member.display_name} <:emoji:1577842436909170782>",
-        description=f"Comando de Defesa Cibernético\n\n{member.mention}\n{status_texto}\n🔰 {cargo_atual}",
-        color=member.top_role.color if member.top_role.color.value != 0 else 0x2B2D31
-    )
-    embed.set_thumbnail(url=member.display_avatar.url)
-
-    embed.add_field(name="ℹ️ Informações", value=f"Cargo atual: **{cargo_atual}**\nQuando entrou: **{entrou.strftime('%d/%m/%Y')}**", inline=False)
-
-    embed.add_field(name="🎖️ Carreira", value=f"""Medalhas: 🎖️
-
-*Obrigado pelo seu serviço, soldado! Que você continue com disciplina e dedicação, honrando a Divisão em cada missão.*""", inline=False)
-
-    embed.set_footer(text="Cyber • Sistema de Perfil")
-    await ctx.send(embed=embed)
-
-TOKEN = os.getenv("DISCORD_TOKEN")
-if not TOKEN:
-    print("ERRO: DISCORD_TOKEN não encontrado!")
-else:
-    bot.run(TOKEN)
+Infelizmente, não
