@@ -5,6 +5,7 @@ import discord
 from discord.ext import commands
 
 app = Flask(__name__)
+
 @app.route('/')
 def home():
     return "Bot online!"
@@ -13,18 +14,24 @@ def rodar_site():
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
 
-threading.Thread(target=rodar_site, daemon=True).start()
+threading.Thread(
+    target=rodar_site,
+    daemon=True
+).start()
 
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
 intents.presences = True
 
-bot = commands.Bot(command_prefix=["!", "?"], intents=intents)
+bot = commands.Bot(
+    command_prefix=["!", "?"],
+    intents=intents
+)
 
 EMOJI_ID = 1577842436909170782
 
-CARGOS_HIERARQUIA = [
+CARGOS = [
     "CR",
     "2° CRD",
     "DN",
@@ -35,48 +42,4 @@ CARGOS_HIERARQUIA = [
     "Chefe de Operações",
     "Coordenador de Intelig",
     "Analista Estratégico",
-    "Especialista em Cript",
-    "Operador de Rede",
-    "Técnico de Monitora",
-    "Aprendiz",
-    "Candidato",
-]
-
-def pegar_cargo_principal(member):
-    nomes = [r.name for r in member.roles]
-    for cargo in CARGOS_HIERARQUIA:
-        for nome in nomes:
-            if cargo.lower() in nome.lower():
-                return nome
-    return "Sem cargo"
-
-def pegar_cor_cargo(member):
-    nome_principal = pegar_cargo_principal(member)
-    for r in member.roles:
-        if r.name == nome_principal:
-            return r.color if r.color.value != 0 else 0x2B2D31
-    return 0x2B2D31
-
-@bot.event
-async def on_ready():
-    print(f"Bot online como {bot.user}")
-    print(f"Emoji achado: {bot.get_emoji(EMOJI_ID)}")
-
-@bot.event
-async def on_member_join(member):
-    canal_id = 1574583965073801266
-    canal = bot.get_channel(canal_id)
-    if canal:
-        texto = "O membro " + member.mention + " ingressou oficialmente na Divisão.\n\nSeja bem-vindo(a) ao sistema. Demonstre seu potencial e honre a Divisão."
-        embed = discord.Embed(title="👉 Entrada Cibernética 👈", description=texto, color=0x00FF00)
-        embed.set_author(name="Comando de Defesa Cibernética")
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.set_footer(text="Cyber • Sistema de Entrada")
-        await canal.send(embed=embed)
-
-@bot.event
-async def on_member_remove(member):
-    canal_id = 1574583965073801266
-    canal = bot.get_channel(canal_id)
-    if canal:
-        texto = "O membro " + member.mention + " se retirou oficialmente da Divisão.\n\nTeria sido uma retirada estratégica, ou apenas um ato
+    "Especialista em Cript
