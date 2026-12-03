@@ -6,7 +6,6 @@ from openai import OpenAI
 from flask import Flask
 import threading
 
-# --- Flask para manter online no Render ---
 app = Flask(__name__)
 
 @app.route("/")
@@ -19,7 +18,6 @@ def run_flask():
 
 threading.Thread(target=run_flask, daemon=True).start()
 
-# --- Configurações ---
 TOKEN = os.environ.get("DISCORD_TOKEN")
 client_ia = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
@@ -32,46 +30,38 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 @bot.event
 async def on_ready():
     print(f"Bot online como {bot.user}")
-    await bot.change_presence(activity=discord.Game(name="CYBER | !painel"))
 
 @bot.command(name="painel")
 async def painel(ctx):
-    embed = discord.Embed(
-        title="CYBER - Painel",
-        description="Bem-vindo ao painel do CYBER!\n\nEscolha uma opção abaixo:",
-        color=0x00FF00
-    )
-    embed.add_field(name="1️⃣ Perfil", value="Veja seu perfil", inline=False)
-    embed.add_field(name="2️⃣ Tickets", value="Abra um ticket de suporte", inline=False)
-    embed.add_field(name="3️⃣ IA", value="Converse comigo, é só escrever no chat!", inline=False)
-    embed.set_footer(text="CYBER • Suporte")
+    embed = discord.Embed(title="CYBER - Painel", description="Bem-vindo ao painel do CYBER!", color=0x00FF00)
+    embed.add_field(name="Perfil", value="Use !perfil para ver seu perfil", inline=False)
+    embed.add_field(name="IA", value="E so escrever no chat que eu respondo!", inline=False)
+    embed.set_footer(text="CYBER - Suporte")
     await ctx.send(embed=embed)
 
 @bot.command(name="perfil")
 async def perfil(ctx):
-    embed = discord.Embed(
-        title=f"Perfil de {ctx.author.name}",
-        description=f"Olá, {ctx.author.mention}! Esse é o seu perfil no CYBER.",
-        color=0x00AAFF
-    )
-    embed.add_field(name="Usuário", value=str(ctx.author), inline=True)
-    embed.add_field(name="ID", value=str(ctx.author.id), inline=True)
-    embed.add_field(name="Entrou em", value=ctx.author.joined_at.strftime("%d/%m/%Y") if ctx.author.joined_at else "Não sei", inline=False)
+    embed = discord.Embed(title=f"Perfil de {ctx.author.name}", description=f"Ola, {ctx.author.mention}! Esse e o seu perfil.", color=0x00AAFF)
+    embed.add_field(name="Usuario", value=str(ctx.author), inline=True)
     await ctx.send(embed=embed)
 
 @bot.event
 async def on_message(message):
     if message.author.bot:
         return
-
     await bot.process_commands(message)
-
-    # Se for comando, não responde como IA
     if message.content.startswith("!"):
         return
+    texto = message.content.strip()
+    if not texto:
+        return
+    resposta = client_ia.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[
+            {"role": "system", "content": "Voce e a IA do CYBER, assistente simpatica. Responda em portugues brasileiro com acentos corretos."},
+            {"role": "user", "content": texto}
+        ]
+    )
+    await message.channel.send(resposta.choices[0].message.content[:2000])
 
-    # Se mencionar o bot ou mandar no DM, responde com IA
-    if bot.user in message.mentions or isinstance(message.channel, discord.DMChannel) or True:
-        # Só responde se for DM ou menção ou canal normal - responde em qualquer chat
-        try:
-           
+bot.run(TOKEN)
