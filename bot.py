@@ -21,6 +21,8 @@ bot = commands.Bot(command_prefix=("!", "?"), intents=intents, help_command=None
 EID = 1577842436909170782
 CANAL = 1574583965073801266
 N = chr(10)
+ARROBA = chr(64)
+EVERY = ARROBA + "everyone"
 SIGLAS = ["CR","CRD","DN"]
 SIGLAS += ["CMT","SCMT","AE"]
 SIGLAS += ["STA","CO","CI"]
@@ -134,6 +136,50 @@ async def perfil(ctx, member=None):
  cg = cargo_p(member)
  subs = []
  for r in member.roles:
-  if r.name == "@everyone":
+  if r.name == EVERY:
    continue
-  if r.name ==
+  if r.name == cg:
+   continue
+  subs.append(r.name)
+ if len(subs) == 0:
+  stxt = "Nenhum"
+ else:
+  stxt = N.join(subs)
+ em = bot.get_emoji(EID)
+ if em:
+  et = str(em)
+ else:
+  et = ""
+ titulo = member.display_name
+ titulo += " " + et
+ desc = member.mention
+ desc += N
+ desc += st
+ desc += N
+ desc += cg
+ e = discord.Embed(title=titulo)
+ e.description = desc
+ e.colour = 0xFFD700
+ u = member.display_avatar.url
+ e.set_thumbnail(url=u)
+ info = "Cargo: " + cg
+ info += N
+ info += "Entrou: " + d
+ info += N
+ info += "Subs:"
+ info += N
+ info += stxt
+ e.add_field("INFO", info)
+ car = "Obrigado por fazer parte da Divisao."
+ car += N
+ car += "Sua dedicacao faz a diferenca em cada missao."
+ car += N
+ car += "Continue assim, honrando a Divisao."
+ car += N
+ car += N
+ car += "VOCE E ESSENCIAL"
+ e.add_field("CARREIRA", car)
+ e.set_footer(text="CYBER - PERFIL")
+ await ctx.send(embed=e)
+T = os.getenv("DISCORD_TOKEN")
+bot.run(T)
