@@ -19,6 +19,7 @@ intents.message_content = True
 intents.presences = True
 bot = commands.Bot(command_prefix=("!", "?"), intents=intents, help_command=None)
 EID = 1577842436909170782
+FOTO_CYBER = 1577984971984076823
 CANAL = 1574583965073801266
 N = chr(10)
 ARROBA = chr(64)
@@ -38,6 +39,13 @@ def cargo_p(member):
 @bot.event
 async def on_ready():
  print("BOT ON:", bot.user)
+@bot.event
+async def on_command_error(ctx, error):
+ print("ERRO COMANDO:", error)
+ try:
+  await ctx.send("Erro no comando: " + str(error))
+ except:
+  pass
 @bot.event
 async def on_message(msg):
  if msg.author.bot:
@@ -98,6 +106,12 @@ async def cyber(ctx, *, texto=None):
  e.colour = 0x9B00FF
  if len(ctx.message.attachments) > 0:
   e.set_image(url=ctx.message.attachments[0].url)
+ else:
+  em2 = bot.get_emoji(FOTO_CYBER)
+  if em2:
+   e.set_image(url=em2.url)
+  else:
+   e.set_image(url="https://cdn.discordapp.com/emojis/1577984971984076823.png")
  e.set_footer(text="Developed by the administration")
  await ctx.send(embed=e)
 @bot.command()
