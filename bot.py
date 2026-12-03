@@ -7,13 +7,20 @@ from openai import OpenAI
 from flask import Flask
 from threading import Thread
 
-# --- Keep Alive pro Render ---
 app = Flask(__name__)
-@app.route('/')
+
+@app.route("/")
 def home():
     return "Bot online!"
+
 def keep_alive():
-    Thread(target=lambda: app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))).start()
+    Thread(
+        target=lambda: app.run(
+            host="0.0.0.0",
+            port=int(os.environ.get("PORT", 10000))
+        )
+    ).start()
+
 keep_alive()
 
 TOKEN = os.environ.get("DISCORD_TOKEN")
@@ -30,31 +37,15 @@ bot = commands.Bot(command_prefix=["?", "!"], intents=intents)
 
 async def responder_ia_ticket(texto, tipo):
     if tipo == "comprovar-compra":
-        sistema = "Você é a IA do CYBER, a Secretária STA. Atenda ticket de COMPROVAR COMPRA. Peça as comprovações, confira o que mandarem, tire dúvidas e conclua o ticket. Responda em português com acentos, como uma pessoa."
+        sistema = "Voce e a IA do CYBER, a Secretaria STA. Atenda ticket de COMPROVAR COMPRA. Peca as comprovacoes, confira o que mandarem e conclua o ticket. Responda em portugues, como uma pessoa."
     else:
-        sistema = "Você é a IA do CYBER, a Secretária STA. Atenda ticket de DÚVIDA. Explique como funciona o sistema de Comprovar, patente, compra. Responda em português com acentos, como uma pessoa."
-    resposta = client_ia.chat.completions.create(
+        sistema = "Voce e a IA do CYBER, a Secretaria STA. Atenda ticket de DUVIDA. Explique como funciona o sistema de Comprovar, patente e compra. Responda em portugues, como uma pessoa."
+    resp = client_ia.chat.completions.create(
         model="gpt-4o-mini",
-        messages=[{"role": "system", "content": sistema}, {"role": "user", "content": texto}],
+        messages=[
+            {"role": "system", "content": sistema},
+            {"role": "user", "content": texto}
+        ],
         max_tokens=600
     )
-    return resposta.choices[0].message.content
-
-@bot.command(name="cyber")
-async def cyber(ctx, *, texto: str = None):
-    if not texto:
-        await ctx.send("Manda assim: `?cyber olá pessoal`")
-        return
-    try:
-        await ctx.message.delete()
-    except:
-        pass
-    embed = discord.Embed(description=texto, color=0x8B00FF)
-    embed.set_image(url=IMG_SECRETARIA)
-    embed.set_footer(text="Developed by the administration")
-    await ctx.send(embed=embed)
-
-@bot.command(name="cyber2")
-async def cyber2(ctx, *, texto: str = None):
-    if not texto:
-        await ctx.send("Manda assim: `?cyber2
+   
