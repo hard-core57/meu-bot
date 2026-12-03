@@ -1,4 +1,5 @@
-import os, threading
+import os
+import threading
 from flask import Flask
 import discord
 from discord.ext import commands
@@ -9,15 +10,25 @@ def home():
 def site():
  p = int(os.environ.get("PORT", 10000))
  app.run(host="0.0.0.0", port=p)
-threading.Thread(target=site, daemon=True).start()
+threading.Thread(
+ target=site,
+ daemon=True
+).start()
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
 intents.presences = True
-bot = commands.Bot(command_prefix=["!", "?"], intents=intents)
+bot = commands.Bot(
+ command_prefix=["!", "?"],
+ intents=intents
+)
 EID = 1577842436909170782
 CANAL = 1574583965073801266
-SIGLAS = ["CR","CRD","DN","CMT","SCMT","AE","STA","CO","CI","EC","OR","TM","AP","CNDT"]
+SIGLAS = ["CR","CRD","DN"]
+SIGLAS += ["CMT","SCMT","AE"]
+SIGLAS += ["STA","CO","CI"]
+SIGLAS += ["EC","OR","TM"]
+SIGLAS += ["AP","CNDT"]
 def cargo_p(member):
  nomes = [r.name for r in member.roles]
  for s in SIGLAS:
@@ -25,14 +36,6 @@ def cargo_p(member):
    if s in n:
     return n
  return "Sem cargo"
-def cor_cargo(member):
- p = cargo_p(member)
- for r in member.roles:
-  if r.name == p:
-   if r.color.value != 0:
-    return r.color
-   return 0x2B2D31
- return 0x2B2D31
 @bot.event
 async def on_ready():
  print("on")
@@ -41,20 +44,114 @@ async def on_member_join(member):
  c = bot.get_channel(CANAL)
  if not c:
   return
- a = "O membro " + member.mention
- t = a + " entrou na Divisao."
- t += "\n\nSeja bem-vindo, soldado!"
- t += "\nMostre seu potencial!"
- e = discord.Embed(title="ENTRADA CIBERNETICA", description=t, color=0x00FF00)
- e.set_thumbnail(url=member.display_avatar.url)
- e.set_footer(text="CYBER - ENTRADA")
+ a = "O membro "
+ a += member.mention
+ t = a + " entrou."
+ t += "\n\nBem-vindo!"
+ e = discord.Embed(
+  title="ENTRADA",
+  description=t,
+  color=0x00FF00
+ )
+ e.set_thumbnail(
+  url=member.display_avatar.url
+ )
+ e.set_footer(
+  text="CYBER - ENTRADA"
+ )
  await c.send(embed=e)
 @bot.event
 async def on_member_remove(member):
  c = bot.get_channel(CANAL)
  if not c:
   return
- a = "O membro " + member.mention
- t = a + " saiu da Divisao."
+ a = "O membro "
+ a += member.mention
+ t = a + " saiu."
  t += "\n\nNao aceitamos fracos."
- e = discord.
+ e = discord.Embed(
+  title="SAIDA",
+  description=t,
+  color=0xFF0000
+ )
+ e.set_thumbnail(
+  url=member.display_avatar.url
+ )
+ e.set_footer(
+  text="CYBER - SAIDA"
+ )
+ await c.send(embed=e)
+@bot.command(name="perfil")
+async def perfil(ctx, member=None):
+ if member is None:
+  member = ctx.author
+ d = member.joined_at.strftime(
+  '%d/%m/%Y %H:%M:%S'
+ )
+ if member.status == discord.Status.online:
+  st = "Online"
+ elif member.status == discord.Status.idle:
+  st = "Ausente"
+ elif member.status == discord.Status.dnd:
+  st = "Nao Perturbe"
+ else:
+  st = "Offline"
+ cg = cargo_p(member)
+ subs = []
+ for r in member.roles:
+  if r.name == "@everyone":
+   continue
+  if r.name == cg:
+   continue
+  subs.append(r.name)
+ if len(subs) == 0:
+  stxt = "Nenhum"
+ else:
+  stxt = "\n".join(subs)
+ em = bot.get_emoji(EID)
+ if em:
+  et = str(em)
+ else:
+  et = ""
+ titulo = member.display_name
+ titulo += " " + et
+ desc = member.mention
+ desc += "\n" + st
+ desc += "\n" + cg
+ e = discord.Embed(
+  title=titulo,
+  description=desc,
+  color=0xFFD700
+ )
+ e.set_thumbnail(
+  url=member.display_avatar.url
+ )
+ info = "Cargo: " + cg
+ info += "\nEntrou: " + d
+ info += "\nSubs:\n" + stxt
+ e.add_field(
+  name="INFO",
+  value=info,
+  inline=False
+ )
+ p1 = "Obrigado por fazer"
+ p2 = "parte da Divisao."
+ p3 = "Sua dedicacao faz"
+ p4 = "a diferenca em cada"
+ p5 = "missao. Continue assim,"
+ p6 = "honrando a Divisao."
+ car = p1 + " " + p2
+ car += "\n" + p3 + " " + p4
+ car += "\n" + p5 + " " + p6
+ car += "\n\nVOCE E ESSENCIAL"
+ e.add_field(
+  name="CARREIRA",
+  value=car,
+  inline=False
+ )
+ e.set_footer(
+  text="CYBER - PERFIL"
+ )
+ await ctx.send(embed=e)
+T = os.getenv("DISCORD_TOKEN")
+bot.run(T)
