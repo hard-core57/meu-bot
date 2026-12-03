@@ -53,21 +53,21 @@ async def on_member_join(member):
  c = bot.get_channel(CANAL)
  if not c:
   return
- t = "Comando de Defesa Cibernetica"
+ t = "Comando de Defesa Cibernética"
  t += N
  t += N
- t += "Entrada Cibernetica"
+ t += "Entrada Cibernética"
  t += N
  t += N
  t += "O membro "
  t += member.mention
- t += " ingressou oficialmente na Divisao."
+ t += " ingressou oficialmente na Divisão."
  t += N
  t += N
  t += "Seja bem-vindo(a) ao sistema."
  t += N
- t += "Demonstre seu potencial e honre a Divisao."
- e = discord.Embed(title="Comando de Defesa Cibernetica")
+ t += "Demonstre seu potencial e honre a Divisão."
+ e = discord.Embed(title="Comando de Defesa Cibernética")
  e.description = t
  e.colour = 0x00FF00
  u = member.display_avatar.url
@@ -81,18 +81,18 @@ async def on_member_remove(member):
   return
  a = "O membro "
  a += member.mention
- t = a + " saiu da Divisao."
+ t = a + " saiu da Divisão."
  t += N
  t += N
- t += "Nao aceitamos fracos."
+ t += "Não aceitamos fracos."
  t += N
- t += "CYBER - SAIDA"
- e = discord.Embed(title="CYBER - SAIDA")
+ t += "CYBER - SAÍDA"
+ e = discord.Embed(title="CYBER - SAÍDA")
  e.description = t
  e.colour = 0xFF0000
  u = member.display_avatar.url
  e.set_thumbnail(url=u)
- e.set_footer(text="CYBER - SAIDA")
+ e.set_footer(text="CYBER - SAÍDA")
  await c.send(embed=e)
 @bot.command()
 async def cyber(ctx, *, texto=None):
@@ -119,13 +119,13 @@ async def perfil(ctx):
  try:
   d = member.joined_at.strftime('%d/%m/%Y %H:%M:%S')
  except:
-  d = "Nao sei"
+  d = "Não sei"
  if member.status == discord.Status.online:
   st = "Online"
  elif member.status == discord.Status.idle:
   st = "Ausente"
  elif member.status == discord.Status.dnd:
-  st = "Nao Perturbe"
+  st = "Não Perturbe"
  else:
   st = "Offline"
  cg = cargo_p(member)
@@ -165,14 +165,14 @@ async def perfil(ctx):
  info += N
  info += stxt
  e.add_field(name="INFO", value=info)
- car = "Obrigado por fazer parte da Divisao."
+ car = "Obrigado por fazer parte da Divisão."
  car += N
- car += "Sua dedicacao faz a diferenca em cada missao."
+ car += "Sua dedicação faz a diferença em cada missão."
  car += N
- car += "Continue assim, honrando a Divisao."
+ car += "Continue assim, honrando a Divisão."
  car += N
  car += N
- car += "VOCE E ESSENCIAL"
+ car += "VOCÊ É ESSENCIAL"
  e.add_field(name="CARREIRA", value=car)
  e.set_footer(text="CYBER - PERFIL")
  await ctx.send(embed=e)
