@@ -24,16 +24,13 @@ FOTO = "https://cdn.discordapp.com/attachments/1539682343596331060/1577984971899
 N = chr(10)
 ARROBA = chr(64)
 EVERY = ARROBA + "everyone"
-SIGLAS = ["CR","CRD","DN"]
-SIGLAS += ["CMT","SCMT","AE"]
-SIGLAS += ["STA","CO","CI"]
-SIGLAS += ["EC","OR","TM"]
-SIGLAS += ["AP","CNDT"]
+ORDEM = ["CR","2° CRD","DN","CMT","SCMT","STA","CO","CI","AE","EC","OR","TM","AP","CNDT"]
 def cargo_p(member):
  nomes = [r.name for r in member.roles]
- for s in SIGLAS:
+ for sigla in ORDEM:
+  alvo = "『" + sigla + "』"
   for n in nomes:
-   if s in n:
+   if alvo in n:
     return n
  return "Sem cargo"
 @bot.event
