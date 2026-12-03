@@ -88,12 +88,159 @@ class PainelView(discord.ui.View):
     nome = "ticket-" + interaction.user.name.lower().replace(" ", "-")
     existente = discord.utils.get(guild.channels, name=nome)
     if existente:
-      await interaction.response.send_message(f"Tu ja tem um ticket aberto: {existente.mention}", ephemeral=True)
+      msg_ja = "Tu ja tem um ticket aberto: " + existente.mention
+      await interaction.response.send_message(msg_ja, ephemeral=True)
       return
     overwrites = {guild.default_role: discord.PermissionOverwrite(read_messages=False), interaction.user: discord.PermissionOverwrite(read_messages=True, send_messages=True), guild.me: discord.PermissionOverwrite(read_messages=True, send_messages=True)}
     canal = await guild.create_text_channel(nome, overwrites=overwrites)
-    await interaction.response.send_message(f"Ticket criado: {canal.mention}", ephemeral=True)
+    msg_criado = "Ticket criado: " + canal.mention
+    await interaction.response.send_message(msg_criado, ephemeral=True)
+    men = interaction.user.mention
     if motivo == "Comprovar Compra":
-      texto_abertura = f"Ola {interaction.user.mention}!\n\nMotivo: Comprovar Compra\n\nSou a IA do CYBER, vou te atender agora. Manda aqui teu comprovante certinho: print do Pix, valor, data e qual patente tu comprou."
+      texto_abertura = "Ola " + men + N + N
+      texto_abertura = texto_abertura + "Motivo: Comprovar Compra" + N + N
+      texto_abertura = texto_abertura + "Sou a IA do CYBER, vou te atender agora." + N
+      texto_abertura = texto_abertura + "Manda aqui teu comprovante certinho: print do Pix, valor, data e qual patente tu comprou."
     else:
-      texto_abertura = f"Ola {interaction.user.
+      texto_abertura = "Ola " + men + N + N
+      texto_abertura = texto_abertura + "Motivo: Duvida" + N + N
+      texto_abertura = texto_abertura + "Sou a IA do CYBER, vou te atender agora." + N
+      texto_abertura = texto_abertura + "Me fala tua duvida sobre o sistema de Comprovar que eu ja te explico."
+    e = discord.Embed(title="CYBER - Ticket Aberto", description=texto_abertura, colour=0x9B00FF)
+    e.set_footer(text="CYBER - Atendimento Automatico")
+    await canal.send(embed=e, view=FecharView())
+    msg_ia = "O usuario abriu um ticket de " + motivo + ". Cumprimente ele e pergunte o que ele precisa."
+    resposta = chamar_ia(interaction.user.id, msg_ia)
+    await canal.send(resposta)
+  @discord.ui.button(label="Comprovar Compra", style=discord.ButtonStyle.green, custom_id="ticket_comprovar")
+  async def comprovar(self, interaction: discord.Interaction, button: discord.ui.Button):
+    await self.criar_ticket(interaction, "Comprovar Compra")
+  @discord.ui.button(label="Duvida", style=discord.ButtonStyle.red, custom_id="ticket_duvida")
+  async def duvida(self, interaction: discord.Interaction, button: discord.ui.Button):
+    await self.criar_ticket(interaction, "Duvida")
+
+@bot.event
+async def on_ready():
+  print("BOT ON:", bot.user)
+  bot.add_view(PainelView())
+  bot.add_view(FecharView())
+
+@bot.event
+async def on_command_error(ctx, error):
+  print("ERRO COMANDO:", error)
+  try:
+    msg_err = "Erro no comando: " + str(error)
+    await ctx.send(msg_err)
+  except:
+    pass
+
+@bot.event
+async def on_message(msg):
+  if msg.author.bot:
+    return
+  if msg.channel.name.startswith("ticket-"):
+    async with msg.channel.typing():
+      resp = chamar_ia(msg.author.id, msg.content)
+    await msg.channel.send(resp)
+    return
+  await bot.process_commands(msg)
+
+@bot.event
+async def on_member_join(member):
+ c = bot.get_channel(CANAL)
+ if not c:
+  return
+ t = "Comando de Defesa Cibernetica" + N + N
+ t = t + "Entrada Cibernetica" + N + N
+ t = t + "O membro " + member.mention + " ingressou oficialmente na Divisao." + N + N
+ t = t + "Seja bem-vindo(a) ao sistema." + N
+ t = t + "Demonstre seu potencial e honre a Divisao."
+ e = discord.Embed(title="Comando de Defesa Cibernetica", description=t, colour=0x00FF00)
+ e.set_thumbnail(url=member.display_avatar.url)
+ e.set_footer(text="Cyber - Sistema de Entrada")
+ await c.send(embed=e)
+
+@bot.event
+async def on_member_remove(member):
+ c = bot.get_channel(CANAL)
+ if not c:
+  return
+ t = "O membro " + member.mention + " saiu da Divisao." + N + N
+ t = t + "Nao aceitamos fracos." + N + "CYBER - SAIDA"
+ e = discord.Embed(title="CYBER - SAIDA", description=t, colour=0xFF0000)
+ e.set_thumbnail(url=member.display_avatar.url)
+ e.set_footer(text="CYBER - SAIDA")
+ await c.send(embed=e)
+
+@bot.command()
+async def painel(ctx):
+  desc = "Comprou patente e deseja recebe-la? Apenas abra um ticket de Comprovar Compra e mande as comprovacoes certinho" + N + N
+  desc = desc + "Ficou em duvida de como funciona o sistema de Comprovar? Apenas abra um ticket de duvida" + N + N
+  desc = desc + "Atendimento feito pela IA do CYBER, uma inteligencia artificial que conclui seu Ticket."
+  e = discord.Embed(title="Tickets de Comprovacoes", description=desc, colour=0x00FF00)
+  e.set_image(url=FOTO)
+  e.set_footer(text="CYBER - Tickets de Comprovacoes")
+  await ctx.send(embed=e, view=PainelView())
+
+@bot.command()
+async def cyber(ctx, *, texto=None):
+ if texto is None:
+  texto = ""
+ e = discord.Embed(description=texto, colour=0x9B00FF)
+ e.set_image(url=FOTO)
+ e.set_footer(text="Developed by the administration")
+ await ctx.send(embed=e)
+
+@bot.command()
+async def cyber2(ctx, *, texto=None):
+ if texto is None:
+  texto = ""
+ e = discord.Embed(description=texto, colour=0x9B00FF)
+ e.set_footer(text="Developed by the administration")
+ await ctx.send(embed=e)
+
+@bot.command()
+async def perfil(ctx):
+ member = ctx.author
+ try:
+  d = member.joined_at.strftime('%d/%m/%Y %H:%M:%S')
+ except:
+  d = "Nao sei"
+ if member.status == discord.Status.online:
+  st = "Online"
+ elif member.status == discord.Status.idle:
+  st = "Ausente"
+ elif member.status == discord.Status.dnd:
+  st = "Nao Perturbe"
+ else:
+  st = "Offline"
+ cg = cargo_p(member)
+ subs = []
+ for r in member.roles:
+  if r.name == EVERY:
+   continue
+  if r.name == cg:
+   continue
+  subs.append(r.name)
+ if len(subs) == 0:
+  stxt = "Nenhum"
+ else:
+  stxt = N.join(subs)
+ em = bot.get_emoji(EID)
+ et = str(em) if em else ""
+ titulo = member.display_name + " " + et
+ desc = member.mention + N + st + N + cg
+ e = discord.Embed(title=titulo, description=desc, colour=0xFFD700)
+ e.set_thumbnail(url=member.display_avatar.url)
+ info = "Cargo: " + cg + N + "Entrou: " + d + N + "Subs:" + N + stxt
+ e.add_field(name="INFO", value=info)
+ car = "Obrigado por fazer parte da Divisao." + N
+ car = car + "Sua dedicacao faz a diferenca em cada missao." + N
+ car = car + "Continue assim, honrando a Divisao." + N + N
+ car = car + "VOCE E ESSENCIAL"
+ e.add_field(name="CARREIRA", value=car)
+ e.set_footer(text="CYBER - PERFIL")
+ await ctx.send(embed=e)
+
+T = os.getenv("DISCORD_TOKEN")
+bot.run(T)
