@@ -17,7 +17,7 @@ intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
 intents.presences = True
-bot = commands.Bot("!", intents=intents)
+bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
 EID = 1577842436909170782
 CANAL = 1574583965073801266
 SIGLAS = ["CR","CRD","DN"]
@@ -34,7 +34,12 @@ def cargo_p(member):
  return "Sem cargo"
 @bot.event
 async def on_ready():
- print("on")
+ print("BOT ON:", bot.user)
+@bot.event
+async def on_message(msg):
+ if msg.author.bot:
+  return
+ await bot.process_commands(msg)
 @bot.event
 async def on_member_join(member):
  c = bot.get_channel(CANAL)
@@ -70,6 +75,9 @@ async def on_member_remove(member):
  e.set_thumbnail(url=u)
  e.set_footer(text="CYBER - SAÍDA")
  await c.send(embed=e)
+@bot.command(name="teste")
+async def teste(ctx):
+ await ctx.send("to te ouvindo")
 @bot.command(name="perfil")
 async def perfil(ctx, member=None):
  if member is None:
@@ -115,19 +123,4 @@ async def perfil(ctx, member=None):
  info = "Cargo: " + cg
  info += "\nEntrou: " + d
  info += "\nSubs:\n" + stxt
- e.add_field("INFORMAÇÕES", info, False)
- p1 = "Obrigado por fazer"
- p2 = "parte da Divisão."
- p3 = "Sua dedicação faz"
- p4 = "a diferença em cada"
- p5 = "missão. Continue assim,"
- p6 = "honrando a Divisão."
- car = p1 + " " + p2
- car += "\n" + p3 + " " + p4
- car += "\n" + p5 + " " + p6
- car += "\n\nVOCÊ É ESSENCIAL"
- e.add_field("CARREIRA", car, False)
- e.set_footer(text="CYBER - PERFIL")
- await ctx.send(embed=e)
-T = os.getenv("DISCORD_TOKEN")
-bot.run(T)
+ e.add_field("INFORMAÇÕES", info, False
