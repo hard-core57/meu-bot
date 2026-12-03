@@ -17,7 +17,7 @@ intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
 intents.presences = True
-bot = commands.Bot(command_prefix="!", intents=intents, help_command=None)
+bot = commands.Bot(command_prefix=("!", "?"), intents=intents, help_command=None)
 EID = 1577842436909170782
 CANAL = 1574583965073801266
 N = chr(10)
@@ -46,22 +46,26 @@ async def on_member_join(member):
  c = bot.get_channel(CANAL)
  if not c:
   return
- a = "O membro "
- a += member.mention
- t = a + " entrou na Divisão."
+ t = "Comando de Defesa Cibernética"
  t += N
  t += N
- t += "Seja bem-vindo, soldado!"
+ t += "👉 Entrada Cibernética 👉"
  t += N
- t += "Mostre seu potencial!"
  t += N
- t += "CYBER - ENTRADA"
- e = discord.Embed(title="CYBER - ENTRADA")
+ t += "O membro "
+ t += member.mention
+ t += " ingressou oficialmente na Divisão."
+ t += N
+ t += N
+ t += "Seja bem-vindo(a) ao sistema."
+ t += N
+ t += "Demonstre seu potencial e honre a Divisão."
+ e = discord.Embed(title="Comando de Defesa Cibernética")
  e.description = t
  e.colour = 0x00FF00
  u = member.display_avatar.url
  e.set_thumbnail(url=u)
- e.set_footer(text="CYBER - ENTRADA")
+ e.set_footer(text="Cyber • Sistema de Entrada")
  await c.send(embed=e)
 @bot.event
 async def on_member_remove(member):
@@ -83,9 +87,26 @@ async def on_member_remove(member):
  e.set_thumbnail(url=u)
  e.set_footer(text="CYBER - SAÍDA")
  await c.send(embed=e)
-@bot.command(name="teste")
-async def teste(ctx):
- await ctx.send("to te ouvindo")
+@bot.command(name="cyber")
+async def cyber(ctx):
+ t = "CYBER - COMANDO DE DEFESA"
+ t += N
+ t += N
+ t += "Fala, soldado! Estou online."
+ e = discord.Embed(title="CYBER")
+ e.description = t
+ e.colour = 0xFFD700
+ await ctx.send(embed=e)
+@bot.command(name="cyber2")
+async def cyber2(ctx):
+ t = "CYBER 2 - CIBERNÉTICA"
+ t += N
+ t += N
+ t += "Fala, soldado! CYBER 2 online."
+ e = discord.Embed(title="CYBER 2 - CIBERNÉTICA")
+ e.description = t
+ e.colour = 0xFFD700
+ await ctx.send(embed=e)
 @bot.command(name="perfil")
 async def perfil(ctx, member=None):
  if member is None:
