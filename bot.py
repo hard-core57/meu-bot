@@ -24,7 +24,7 @@ FOTO = "https://cdn.discordapp.com/attachments/1539682343596331060/1577984971899
 N = chr(10)
 ARROBA = chr(64)
 EVERY = ARROBA + "everyone"
-ORDEM = ["CR","2° CRD","DN","CMT","SCMT","STA","CO","CI","AE","EC","OR","TM","AP","CNDT"]
+ORDEM = ["CR","2° CRD","DN","CMT","SCMT","CO","CI","EC","OR","TM","AP","CNDT"]
 def cargo_p(member):
  nomes = [r.name for r in member.roles]
  for sigla in ORDEM:
