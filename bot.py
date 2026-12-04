@@ -86,7 +86,16 @@ async def perfil(ctx, membro=None):
 
 async def abrir_ticket(interaction, tipo):
     guild = interaction.guild
-    overwrites = {
-        guild.default_role: discord.PermissionOverwrite(view_channel=False),
-        interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True),
-        guild.me
+    overwrites = dict()
+    overwrites[guild.default_role] = discord.PermissionOverwrite(view_channel=False)
+    overwrites[interaction.user] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
+    overwrites[guild.me] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
+    canal = await guild.create_text_channel(tipo + "-" + interaction.user.name, overwrites=overwrites)
+    await interaction.response.send_message("Ticket criado: " + canal.mention, ephemeral=True)
+    if tipo == "comprovar-compra":
+        await canal.send(interaction.user.mention + " Manda suas comprovacoes que vou conferir.")
+    else:
+        await canal.send(interaction.user.mention + " Pode mandar sua duvida que eu explico.")
+
+class PainelView(View):
+    def __init__(self
