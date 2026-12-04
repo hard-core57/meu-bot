@@ -6,7 +6,6 @@ from flask import Flask
 from threading import Thread
 from openai import OpenAI
 
-# --- Servidor pra não dormir no Render ---
 app = Flask('')
 
 @app.route('/')
@@ -20,7 +19,6 @@ def keep_alive():
     t = Thread(target=run)
     t.start()
 
-# --- Config ---
 TOKEN = os.getenv("DISCORD_TOKEN")
 OPENAI_KEY = os.getenv("OPENAI_API_KEY")
 
@@ -45,20 +43,31 @@ async def on_ready():
 async def on_message(message):
     if message.author.bot:
         return
-
-    # Responde quando mencionam ou mandam DM
     if bot.user in message.mentions or isinstance(message.channel, discord.DMChannel):
         if not client_openai:
             await message.reply("IA sem chave configurada.")
             return
-
         pergunta = message.content.replace(f"<@{bot.user.id}>", "").strip()
         if not pergunta:
-            pergunta = "Olá!"
-
+            pergunta = "Ola!"
         try:
-            resp = client_openai.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": "Você é o Cyber BOT, um assistente útil e direto no Discord."},
-                    {"role": "user",
+            resp = client_openai.chat.completions.create(model="gpt-4o-mini", messages=[{"role": "system", "content": "Voce e o Cyber BOT, um assistente util e direto no Discord."}, {"role": "user", "content": pergunta}])
+            await message.reply(resp.choices[0].message.content[:2000])
+        except Exception as e:
+            print(f"ERRO OPENAI: {e}")
+            await message.reply("Deu erro na IA, tenta de novo.")
+    await bot.process_commands(message)
+
+async def main():
+    if not TOKEN:
+        print("ERRO: DISCORD_TOKEN nao encontrado!")
+        return
+    print("Tentando conectar o bot...")
+    keep_alive()
+    try:
+        await bot.start(TOKEN)
+    except Exception as e:
+        print(f"BOT CAIU: {e}")
+
+if __name__ == "__main__":
+    asyncio.run(main())
