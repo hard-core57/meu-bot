@@ -2,7 +2,19 @@ import os
 import asyncio
 import discord
 from discord.ext import commands
+from flask import Flask
+from threading import Thread
 from openai import OpenAI
+
+app = Flask('')
+@app.route('/')
+def home():
+    return "Cyber BOT online!"
+def run():
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host='0.0.0.0', port=port)
+def keep_alive():
+    Thread(target=run).start()
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 OPENAI_KEY = os.getenv("OPENAI_API_KEY")
@@ -21,7 +33,7 @@ async def on_ready():
     bot.add_view(PainelView())
     print(f"Cyber BOT online como {bot.user}")
 
-PROMPT = "Voce e o Cyber BOT, IA de atendimento do Discord. Responda rapido, em no maximo 3 frases curtas, claro e direto, em portugues. Se for comprovante de compra: analise valor, data, hora, nome, codigo do PIX e sinais de edicao. Diga se parece VERDADEIRO ou FALSO e o motivo."
+PROMPT = "Voce e o Cyber BOT, IA de atendimento do Discord. Responda rapido, em no maximo 3 frases curtas, claro e direto, em portugues."
 
 def perguntar_ia(pergunta):
     resp = client_openai.chat.completions.create(model="gpt-4o-mini", max_tokens=400, temperature=0.3, messages=[{"role": "system", "content": PROMPT}, {"role": "user", "content": pergunta}])
@@ -88,6 +100,7 @@ async def on_message(message):
     await bot.process_commands(message)
 
 async def main():
+    keep_alive()
     await bot.start(TOKEN)
 
 if __name__ == "__main__":
