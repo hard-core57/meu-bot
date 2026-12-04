@@ -22,7 +22,7 @@ print("TOKEN ENCONTRADO:", "SIM" if TOKEN else "NAO")
 print("GEMINI ENCONTRADO:", "SIM" if GEMINI_KEY else "NAO")
 
 genai.configure(api_key=GEMINI_KEY)
-model = genai.GenerativeModel("gemini-1.5-flash")
+model = genai.GenerativeModel("gemini-2.0-flash")
 
 IMG_SECRETARIA = "https://i.imgur.com/EXEMPLO.png"
 
@@ -87,55 +87,4 @@ class PainelView(View):
     def __init__(self):
         super().__init__(timeout=None)
     @discord.ui.button(label="Comprovar Compra", style=discord.ButtonStyle.success, custom_id="comprovar")
-    async def comprovar(self, interaction, button):
-        await abrir_ticket(interaction, "comprovar-compra")
-    @discord.ui.button(label="Duvida", style=discord.ButtonStyle.danger, custom_id="duvida")
-    async def duvida(self, interaction, button):
-        await abrir_ticket(interaction, "duvida")
-
-async def abrir_ticket(interaction, tipo):
-    guild = interaction.guild
-    overwrites = {
-        guild.default_role: discord.PermissionOverwrite(view_channel=False),
-        interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True),
-        guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)
-    }
-    canal = await guild.create_text_channel(tipo + "-" + interaction.user.name, overwrites=overwrites)
-    await interaction.response.send_message("Ticket criado: " + canal.mention, ephemeral=True)
-    if tipo == "comprovar-compra":
-        await canal.send(interaction.user.mention + " Manda suas comprovacoes que vou conferir.")
-    else:
-        await canal.send(interaction.user.mention + " Pode mandar sua duvida que eu explico.")
-
-@bot.command(name="painel")
-async def painel(ctx):
-    embed = discord.Embed(title="Tickets de Comprovacoes", description="Comprou patente e deseja recebe-la? Abra um ticket de Comprovar Compra.\n\nFicou em duvida? Abra um ticket de duvida.\n\nAtendimento feito pela IA do CYBER.", color=0x00FF00)
-    embed.set_footer(text="CYBER - Tickets de Comprovacoes")
-    await ctx.send(embed=embed, view=PainelView())
-
-@bot.event
-async def on_message(message):
-    if message.author.bot:
-        return
-    await bot.process_commands(message)
-    if message.content.startswith("?") or message.content.startswith("!"):
-        return
-    nome = message.channel.name
-    if nome.startswith("comprovar-compra-"):
-        tipo = "comprovar-compra"
-    elif nome.startswith("duvida-"):
-        tipo = "duvida"
-    else:
-        return
-    async with message.channel.typing():
-        try:
-            resposta = await responder_ia_ticket(message.content, tipo)
-        except Exception as e:
-            resposta = "Deu erro na IA, tenta de novo: " + str(e)
-    await message.channel.send(resposta)
-
-@bot.event
-async def on_ready():
-    print("Bot online como " + str(bot.user))
-
-bot.run(TOKEN)
+    async def comprovar(self
