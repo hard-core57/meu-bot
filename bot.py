@@ -11,7 +11,8 @@ app = Flask('')
 def home():
     return "Bot online!"
 def run():
-    app.run(host='0.0.0.0', port=8080)
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host='0.0.0.0', port=port)
 def keep_alive():
     Thread(target=run).start()
 
@@ -40,15 +41,12 @@ def perguntar_ia(pergunta):
     resp = client_openai.chat.completions.create(model="gpt-4o-mini", max_tokens=400, temperature=0.3, messages=[{"role": "system", "content": PROMPT}, {"role": "user", "content": pergunta}])
     return resp.choices[0].message.content
 
-# --- PAINEL COM 2 BOTOES ---
 class PainelView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
-
     @discord.ui.button(label="Comprar", style=discord.ButtonStyle.green, emoji="🛒", custom_id="btn_comprar")
     async def comprar(self, interaction: discord.Interaction, button: discord.ui.Button):
         await abrir_ticket(interaction, "comprar")
-
     @discord.ui.button(label="Duvida de compra", style=discord.ButtonStyle.blurple, emoji="❓", custom_id="btn_duvida")
     async def duvida(self, interaction: discord.Interaction, button: discord.ui.Button):
         await abrir_ticket(interaction, "duvida")
@@ -61,10 +59,7 @@ async def abrir_ticket(interaction, tipo):
     if existente:
         await interaction.response.send_message(f"{user.mention} Tu ja tem um ticket: {existente.mention}", ephemeral=True)
         return
-    # So membro + cargo alto + bot veem
-    cargo_alto = discord.utils.get(guild.roles, name="Staff")
-    if not cargo_alto:
-        cargo_alto = discord.utils.get(guild.roles, name="Admin")
+    cargo_alto = discord.utils.get(guild.roles, name="Staff") or discord.utils.get(guild.roles, name="Admin")
     overwrites = {
         guild.default_role: discord.PermissionOverwrite(view_channel=False),
         user: discord.PermissionOverwrite(view_channel=True, send_messages=True),
@@ -80,19 +75,15 @@ async def abrir_ticket(interaction, tipo):
 @bot.command(name="painel")
 async def painel(ctx):
     embed = discord.Embed(title="PAINEL DE ATENDIMENTO", description="Escolha uma opcao abaixo para abrir seu ticket:", color=0x00ff00)
-    embed.add_field(name="🛒 Comprar", value="Quer comprar algo", inline=True)
-    embed.add_field(name="❓ Duvida de compra", value="Tem duvida sobre uma compra", inline=True)
     await ctx.send(embed=embed, view=PainelView())
 
 @bot.event
 async def on_message(message):
     if message.author.bot:
         return
-    # Se for comando, processa e sai
     if message.content.startswith("!"):
         await bot.process_commands(message)
         return
-    # IA atende sozinha DENTRO do ticket
     if message.channel.name.startswith("ticket-"):
         if not client_openai:
             return
