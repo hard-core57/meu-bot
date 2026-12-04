@@ -23,7 +23,7 @@ print("TOKEN ENCONTRADO:", "SIM" if TOKEN else "NAO")
 print("GEMINI ENCONTRADO:", "SIM" if GEMINI_KEY else "NAO")
 
 genai.configure(api_key=GEMINI_KEY)
-model = genai.GenerativeModel("gemini-2.0-flash")
+model = genai.GenerativeModel("gemini-3.8-flash")
 
 IMG_SECRETARIA = "https://i.imgur.com/EXEMPLO.png"
 
