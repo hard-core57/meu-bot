@@ -27,62 +27,85 @@ intents.guilds = True
 intents.messages = True
 intents.members = True
 
-bot = commands.Bot(command_prefix=("!", "?"), intents=intents)
-
-# --- TICKET ---
-class TicketView(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=None)
-    @discord.ui.button(label="Abrir Ticket", style=discord.ButtonStyle.blurple, emoji="🎫", custom_id="abrir_ticket")
-    async def abrir(self, interaction: discord.Interaction, button: discord.ui.Button):
-        guild = interaction.guild
-        nome = f"ticket-{interaction.user.name}".lower()
-        existente = discord.utils.get(guild.text_channels, name=nome)
-        if existente:
-            await interaction.response.send_message(f"Tu ja tem um ticket: {existente.mention}", ephemeral=True)
-            return
-        overwrites = {guild.default_role: discord.PermissionOverwrite(view_channel=False), interaction.user: discord.PermissionOverwrite(view_channel=True, send_messages=True), guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True)}
-        canal = await guild.create_text_channel(nome, overwrites=overwrites)
-        await interaction.response.send_message(f"Ticket criado: {canal.mention}", ephemeral=True)
-        await canal.send(f"{interaction.user.mention} Fala ai, o que tu precisa? Um staff vai te atender.")
-
-@bot.command(name="painel")
-async def painel(ctx):
-    embed = discord.Embed(title="🎫 PAINEL DE TICKETS", description="Clica no botao abaixo para abrir um ticket e falar com a staff.", color=0x00ff00)
-    await ctx.send(embed=embed, view=TicketView())
-
-@bot.command(name="cyber2")
-async def cyber2(ctx):
-    await ctx.send("Cyber BOT online! Me marca que eu respondo com IA. Usa `!painel` para abrir ticket.")
+bot = commands.Bot(command_prefix="!", intents=intents)
 
 @bot.event
 async def on_ready():
-    bot.add_view(TicketView())
+    bot.add_view(PainelView())
     print(f"Bot online como {bot.user}")
 
+PROMPT = "Voce e a IA de atendimento do Discord. Responda rapido, em no maximo 3 frases curtas, claro e direto, em portugues. Se for comprovante de compra: analise valor, data, hora, nome, codigo do PIX e sinais de edicao. Diga se parece VERDADEIRO ou FALSO e o motivo."
+
 def perguntar_ia(pergunta):
-    resp = client_openai.chat.completions.create(model="gpt-4o-mini", messages=[{"role": "system", "content": "Voce e o Cyber BOT, assistente util e direto no Discord."}, {"role": "user", "content": pergunta}])
+    resp = client_openai.chat.completions.create(model="gpt-4o-mini", max_tokens=400, temperature=0.3, messages=[{"role": "system", "content": PROMPT}, {"role": "user", "content": pergunta}])
     return resp.choices[0].message.content
+
+# --- PAINEL COM 2 BOTOES ---
+class PainelView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Comprar", style=discord.ButtonStyle.green, emoji="🛒", custom_id="btn_comprar")
+    async def comprar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await abrir_ticket(interaction, "comprar")
+
+    @discord.ui.button(label="Duvida de compra", style=discord.ButtonStyle.blurple, emoji="❓", custom_id="btn_duvida")
+    async def duvida(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await abrir_ticket(interaction, "duvida")
+
+async def abrir_ticket(interaction, tipo):
+    guild = interaction.guild
+    user = interaction.user
+    nome = f"ticket-{user.name}".lower().replace(" ", "-")
+    existente = discord.utils.get(guild.text_channels, name=nome)
+    if existente:
+        await interaction.response.send_message(f"{user.mention} Tu ja tem um ticket: {existente.mention}", ephemeral=True)
+        return
+    # So membro + cargo alto + bot veem
+    cargo_alto = discord.utils.get(guild.roles, name="Staff")
+    if not cargo_alto:
+        cargo_alto = discord.utils.get(guild.roles, name="Admin")
+    overwrites = {
+        guild.default_role: discord.PermissionOverwrite(view_channel=False),
+        user: discord.PermissionOverwrite(view_channel=True, send_messages=True),
+        guild.me: discord.PermissionOverwrite(view_channel=True, send_messages=True),
+    }
+    if cargo_alto:
+        overwrites[cargo_alto] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
+    canal = await guild.create_text_channel(nome, overwrites=overwrites)
+    await interaction.response.send_message(f"{user.mention} Ticket criado: {canal.mention}", ephemeral=True)
+    titulo = "Compra" if tipo == "comprar" else "Duvida de compra"
+    await canal.send(f"{user.mention} Bom dia! Sou a IA e estou aqui para te ajudar com **{titulo}**. O que voce precisa?")
+
+@bot.command(name="painel")
+async def painel(ctx):
+    embed = discord.Embed(title="PAINEL DE ATENDIMENTO", description="Escolha uma opcao abaixo para abrir seu ticket:", color=0x00ff00)
+    embed.add_field(name="🛒 Comprar", value="Quer comprar algo", inline=True)
+    embed.add_field(name="❓ Duvida de compra", value="Tem duvida sobre uma compra", inline=True)
+    await ctx.send(embed=embed, view=PainelView())
 
 @bot.event
 async def on_message(message):
     if message.author.bot:
         return
-    # IA - so quando marca ou DM
-    if bot.user in message.mentions or isinstance(message.channel, discord.DMChannel):
-        pergunta = message.content.replace(f"<@{bot.user.id}>", "").strip()
-        if not pergunta:
-            pergunta = "Ola!"
+    # Se for comando, processa e sai
+    if message.content.startswith("!"):
+        await bot.process_commands(message)
+        return
+    # IA atende sozinha DENTRO do ticket
+    if message.channel.name.startswith("ticket-"):
         if not client_openai:
-            await message.reply("IA sem chave configurada.")
-        else:
-            async with message.channel.typing():
-                try:
-                    resposta = await asyncio.wait_for(asyncio.to_thread(perguntar_ia, pergunta), timeout=30)
-                    await message.reply(resposta[:2000])
-                except Exception as e:
-                    print(f"ERRO OPENAI: {e}")
-                    await message.reply("Deu erro na IA, tenta de novo em 10 segundos.")
+            return
+        pergunta = message.content.strip()
+        if not pergunta:
+            return
+        async with message.channel.typing():
+            try:
+                resposta = await asyncio.wait_for(asyncio.to_thread(perguntar_ia, pergunta), timeout=20)
+                await message.reply(f"{message.author.mention} {resposta[:1800]}")
+            except Exception as e:
+                print(f"ERRO OPENAI: {e}")
+                await message.reply(f"{message.author.mention} Deu erro, manda de novo.")
         return
     await bot.process_commands(message)
 
