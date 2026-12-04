@@ -20,11 +20,8 @@ keep_alive()
 
 TOKEN = os.environ.get("DISCORD_TOKEN")
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY")
-print("TOKEN ENCONTRADO:", "SIM" if TOKEN else "NAO")
-print("GEMINI ENCONTRADO:", "SIM" if GEMINI_KEY else "NAO")
 
 client_ia = genai.Client(api_key=GEMINI_KEY)
-
 IMG_SECRETARIA = "https://i.imgur.com/EXEMPLO.png"
 
 intents = discord.Intents.default()
@@ -36,9 +33,9 @@ bot = commands.Bot(command_prefix=["?", "!"], intents=intents)
 
 async def responder_ia_ticket(texto, tipo):
     if tipo == "comprovar-compra":
-        sistema = "Voce e a IA do CYBER, a Secretaria STA. Atenda ticket de COMPROVAR COMPRA. Peca as comprovacoes, confira e conclua. Responda em portugues, como uma pessoa. Responda curto e direto."
+        sistema = "Voce e a IA do CYBER, a Secretaria STA. Atenda ticket de COMPROVAR COMPRA. Responda curto e direto em portugues."
     else:
-        sistema = "Voce e a IA do CYBER, a Secretaria STA. Atenda ticket de DUVIDA. Explique o sistema de Comprovar. Responda em portugues, como uma pessoa. Responda curto e direto."
+        sistema = "Voce e a IA do CYBER, a Secretaria STA. Atenda ticket de DUVIDA. Responda curto e direto em portugues."
     resp = await asyncio.to_thread(client_ia.models.generate_content, model="gemini-2.5-flash-lite", contents=sistema + "\nUsuario: " + texto)
     return resp.text
 
@@ -73,29 +70,84 @@ async def cyber2(ctx, *, texto=None):
 async def perfil(ctx, membro=None):
     if membro is None:
         membro = ctx.author
-    status = str(membro.status).replace("dnd", "Nao Perturbe").replace("online", "Online").replace("idle", "Ausente").replace("offline", "Offline")
+    status = str(membro.status)
+    status = status.replace("dnd", "Nao Perturbe")
+    status = status.replace("online", "Online")
+    status = status.replace("idle", "Ausente")
+    status = status.replace("offline", "Offline")
     cargo = membro.top_role.name
     if cargo == "@everyone":
         cargo = "Sem cargo"
     embed = discord.Embed(color=0xFFD700)
     embed.set_author(name=membro.display_name)
     embed.set_thumbnail(url=membro.display_avatar.url)
-    embed.description = "@" + membro.display_name + "\n" + status + "\n" + cargo + "\n\n**INFO**\nCargo: " + cargo + "\nEntrou: " + str(membro.joined_at) + "\n\nSubs:\n  [AFEx] Afiliados\n------Afiliacao------\n  [TAF] Aplicador\n  [TAF-SUP] Supervisor\n  [EQAT-D] Diretor\n  [CFN] Cibernetico em Teste\n  [CD] Corpo Diretivo\n------Subcargos------\n  [SlsOp] Sistema Operacional\n\n**CARREIRA**\nObrigado por fazer parte da Divisao.\nContinue honrando a Divisao.\n\n**VOCE E ESSENCIAL**"
+    embed.description = "@" + membro.display_name + "\n" + status + "\n" + cargo + "\n\n**INFO**\nCargo: " + cargo + "\nEntrou: " + str(membro.joined_at)
     embed.set_footer(text="CYBER - PERFIL")
     await ctx.send(embed=embed)
 
 async def abrir_ticket(interaction, tipo):
     guild = interaction.guild
     overwrites = dict()
-    overwrites[guild.default_role] = discord.PermissionOverwrite(view_channel=False)
-    overwrites[interaction.user] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
-    overwrites[guild.me] = discord.PermissionOverwrite(view_channel=True, send_messages=True)
-    canal = await guild.create_text_channel(tipo + "-" + interaction.user.name, overwrites=overwrites)
+    p1 = discord.PermissionOverwrite(view_channel=False)
+    overwrites[guild.default_role] = p1
+    p2 = discord.PermissionOverwrite(view_channel=True, send_messages=True)
+    overwrites[interaction.user] = p2
+    overwrites[guild.me] = p2
+    nome_canal = tipo + "-" + interaction.user.name
+    canal = await guild.create_text_channel(nome_canal, overwrites=overwrites)
     await interaction.response.send_message("Ticket criado: " + canal.mention, ephemeral=True)
     if tipo == "comprovar-compra":
-        await canal.send(interaction.user.mention + " Manda suas comprovacoes que vou conferir.")
+        msg = interaction.user.mention + " Manda suas comprovacoes que vou conferir."
+        await canal.send(msg)
     else:
-        await canal.send(interaction.user.mention + " Pode mandar sua duvida que eu explico.")
+        msg = interaction.user.mention + " Pode mandar sua duvida que eu explico."
+        await canal.send(msg)
 
-class PainelView(View):
-    def __init__(self
+async def btn_comprovar_click(interaction):
+    await abrir_ticket(interaction, "comprovar-compra")
+
+async def btn_duvida_click(interaction):
+    await abrir_ticket(interaction, "duvida")
+
+@bot.command(name="painel")
+async def painel(ctx):
+    embed = discord.Embed(title="Tickets de Comprovacoes", description="Comprou patente e deseja recebe-la? Abra um ticket de Comprovar Compra.\n\nFicou em duvida? Abra um ticket de duvida.\n\nAtendimento feito pela IA do CYBER.", color=0x00FF00)
+    embed.set_footer(text="CYBER - Tickets de Comprovacoes")
+    view = View(timeout=None)
+    b1 = Button(label="Comprovar Compra", style=discord.ButtonStyle.success, custom_id="comprovar")
+    b1.callback = btn_comprovar_click
+    view.add_item(b1)
+    b2 = Button(label="Duvida", style=discord.ButtonStyle.danger, custom_id="duvida")
+    b2.callback = btn_duvida_click
+    view.add_item(b2)
+    await ctx.send(embed=embed, view=view)
+
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
+    await bot.process_commands(message)
+    if message.content.startswith("?"):
+        return
+    if message.content.startswith("!"):
+        return
+    nome = message.channel.name
+    if nome.startswith("comprovar-compra-"):
+        tipo = "comprovar-compra"
+    elif nome.startswith("duvida-"):
+        tipo = "duvida"
+    else:
+        return
+    async with message.channel.typing():
+        try:
+            resposta = await responder_ia_ticket(message.content, tipo)
+        except Exception as e:
+            print("ERRO IA:", e)
+            resposta = "Deu erro na IA, tenta de novo: " + str(e)
+    await message.channel.send(resposta)
+
+@bot.event
+async def on_ready():
+    print("Bot online como " + str(bot.user))
+
+bot.run(TOKEN)
