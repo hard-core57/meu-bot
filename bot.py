@@ -34,12 +34,15 @@ def pegar_dados(user_id):
     dados = carregar()
     uid = str(user_id)
     if uid not in dados:
-        dados[uid] = {"patrulhamentos": 0, "treinos": 0, "decoracao": "Sem decoracao ainda."}
+        dados[uid] = {"patrulhamentos": 0, "treinos": 0, "tafs": 0, "decoracao": "Sem decoracao ainda."}
+        salvar(dados)
+    if "tafs" not in dados[uid]:
+        dados[uid]["tafs"] = 0
         salvar(dados)
     return dados[uid]
 
-CARGOS_HIERARQUIA = ["CR", "CRD", "DN", "CMT", "SCMT", "AE", "STA", "CO", "CI", "EC", "OR", "TM", "AP", "CNDT"]
-TAF_CARGOS = ["TAF", "TAF-SUP", "EQAT", "CFN", "CD"]
+# ORDEM CERTA: CO ANTES DE STA, pra nao pegar STA errado
+CARGOS_HIERARQUIA = ["CR", "CRD", "DN", "CMT", "SCMT", "AE", "CO", "STA", "CI", "EC", "OR", "TM", "AP", "CNDT"]
 
 def pegar_cargo_principal(member):
     nomes = [r.name for r in member.roles]
@@ -48,18 +51,6 @@ def pegar_cargo_principal(member):
             if sigla.lower() in nome.lower():
                 return nome
     return "Sem cargo"
-
-def get_tafs(member):
-    lista = []
-    for cargo in member.roles:
-        nome = cargo.name
-        for taf in TAF_CARGOS:
-            if taf.lower() in nome.lower():
-                lista.append(f"• {nome}")
-                break
-    if len(lista) == 0:
-        return "Nenhum TAF"
-    return "\n".join(lista)
 
 def get_subcargos(member):
     principal = pegar_cargo_principal(member)
@@ -72,19 +63,13 @@ def get_subcargos(member):
             continue
         if "-----" in nome or "----" in nome:
             continue
-        eh_taf = False
-        for taf in TAF_CARGOS:
-            if taf.lower() in nome.lower():
-                eh_taf = True
-                break
-        if eh_taf:
-            continue
         lista.append(f"• {nome}")
     if len(lista) == 0:
         return "Nenhum subcargo"
     return "\n".join(lista)
 
-@bot.command(name="patrulhamentos")
+# PATRULHAMENTO - AUTOMATICO: ;patrulhamento ou ;patrulhamentos ja soma +1
+@bot.command(name="patrulhamentos", aliases=["patrulhamento"])
 async def patrulhamentos(ctx, *, texto="Sem descricao"):
     dados = carregar()
     uid = str(ctx.author.id)
@@ -100,7 +85,8 @@ async def patrulhamentos(ctx, *, texto="Sem descricao"):
     embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
 
-@bot.command(name="treinos")
+# TREINOS - AUTOMATICO: ;treinos ou ;treino ja soma +1
+@bot.command(name="treinos", aliases=["treino"])
 async def treinos(ctx, *, texto="Sem descricao"):
     dados = carregar()
     uid = str(ctx.author.id)
@@ -116,6 +102,18 @@ async def treinos(ctx, *, texto="Sem descricao"):
     embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
 
+# TAFs - MANUAL: o membro que edita
+@bot.command(name="settafs")
+async def settafs(ctx, numero: int):
+    dados = carregar()
+    uid = str(ctx.author.id)
+    perfil = pegar_dados(uid)
+    perfil["tafs"] = numero
+    dados[uid] = perfil
+    salvar(dados)
+    await ctx.send(f"TAFs atualizado pra **{numero}**! Usa !perfil pra ver.")
+
+# DECORACAO - MANUAL: o membro que edita
 @bot.command(name="setdecoracao")
 async def setdecoracao(ctx, *, decoracao):
     dados = carregar()
@@ -129,8 +127,6 @@ async def setdecoracao(ctx, *, decoracao):
 async def enviar_perfil(ctx, alvo, decorado=False):
     perfil = pegar_dados(alvo.id)
     cargo_principal = pegar_cargo_principal(alvo)
-
-    # --- DATA E HORA QUE ENTROU ---
     if alvo.joined_at:
         entrou = alvo.joined_at.strftime("%d/%m/%Y - %H:%M:%S")
     else:
@@ -148,7 +144,7 @@ async def enviar_perfil(ctx, alvo, decorado=False):
     embed.add_field(name="Nome:", value=alvo.mention, inline=False)
     embed.add_field(name="Cargos:", value=cargo_principal, inline=False)
     embed.add_field(name="Quando entrou:", value=entrou, inline=False)
-    embed.add_field(name="TAFs:", value=get_tafs(alvo), inline=False)
+    embed.add_field(name="TAFs:", value=str(perfil.get("tafs", 0)), inline=False)
     embed.add_field(name="Subcargos:", value=get_subcargos(alvo), inline=False)
     embed.add_field(name="Patrulhamentos:", value=str(perfil["patrulhamentos"]), inline=True)
     embed.add_field(name="Treinos:", value=str(perfil["treinos"]), inline=True)
@@ -157,6 +153,14 @@ async def enviar_perfil(ctx, alvo, decorado=False):
         if perfil["decoracao"].startswith("http"):
             embed.set_image(url=perfil["decoracao"])
     await ctx.send(embed=embed)
+
+    if decorado:
+        painel = discord.Embed(title="PAINEL DE EDICAO - PERFIL2", color=discord.Color.orange())
+        painel.description = "Aqui tu edita teu perfil, e tu mesmo que coloca:"
+        painel.add_field(name="TAFs:", value=f"Tu ta com **{perfil.get('tafs', 0)}**\nSe tu fez 1, manda:\n`!settafs 1`", inline=False)
+        painel.add_field(name="DECORACAO:", value=f"Tu ta com: {perfil['decoracao']}\nPra mudar, manda:\n`!setdecoracao 👍🦸‍♂️👍`\nPode colocar o que tu quiser: emoji, texto, link de imagem", inline=False)
+        painel.set_footer(text="Depois usa !perfil2 de novo pra ver como ficou")
+        await ctx.send(embed=painel)
 
 @bot.command(name="perfil")
 async def perfil(ctx, membro: discord.Member = None):
