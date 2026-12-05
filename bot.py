@@ -127,4 +127,4 @@ async def perfil2(ctx, membro: discord.Member = None):
     alvo = membro or ctx.author
     await enviar_perfil(ctx, alvo, decorado=True)
 
-bot.run("SEU_TOKEN_AQUI")
+bot.run(os.getenv("DISCORD_TOKEN"))
