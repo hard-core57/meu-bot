@@ -35,7 +35,7 @@ def pegar_dados(user_id):
     dados = carregar()
     uid = str(user_id)
     if uid not in dados:
-        dados[uid] = {"patrulhamentos": 0, "treinos": 0, "tafs": 0, "decoracao": "Sem decoracao ainda."}
+        dados[uid] = {"patrulhamentos": 0, "treinos": 0, "tafs": 0, "decoracao": "Sem decoração ainda."}
         salvar(dados)
     if "tafs" not in dados[uid]:
         dados[uid]["tafs"] = 0
@@ -81,7 +81,7 @@ def get_subcargos(member):
     return "\n".join(lista)
 
 @bot.command(name="patrulhamentos", aliases=["patrulhamento"])
-async def patrulhamentos(ctx, *, texto="Sem descricao"):
+async def patrulhamentos(ctx, *, texto="Sem descrição"):
     dados = carregar()
     uid = str(ctx.author.id)
     perfil = pegar_dados(uid)
@@ -91,13 +91,13 @@ async def patrulhamentos(ctx, *, texto="Sem descricao"):
     embed = discord.Embed(title="PATRULHAMENTO REGISTRADO", color=discord.Color.green())
     embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
     embed.add_field(name="Por:", value=ctx.author.mention, inline=False)
-    embed.add_field(name="Relatorio:", value=texto, inline=False)
+    embed.add_field(name="Relatório:", value=texto, inline=False)
     embed.add_field(name="Total:", value=f"{perfil['patrulhamentos']} patrulhamentos", inline=False)
     embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
 
 @bot.command(name="treinos", aliases=["treino"])
-async def treinos(ctx, *, texto="Sem descricao"):
+async def treinos(ctx, *, texto="Sem descrição"):
     dados = carregar()
     uid = str(ctx.author.id)
     perfil = pegar_dados(uid)
@@ -107,7 +107,7 @@ async def treinos(ctx, *, texto="Sem descricao"):
     embed = discord.Embed(title="TREINO REGISTRADO", color=discord.Color.blue())
     embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
     embed.add_field(name="Por:", value=ctx.author.mention, inline=False)
-    embed.add_field(name="Relatorio:", value=texto, inline=False)
+    embed.add_field(name="Relatório:", value=texto, inline=False)
     embed.add_field(name="Total:", value=f"{perfil['treinos']} treinos", inline=False)
     embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
@@ -130,7 +130,7 @@ async def setdecoracao(ctx, *, decoracao):
     perfil["decoracao"] = decoracao
     dados[uid] = perfil
     salvar(dados)
-    await ctx.send("Decoracao atualizada! Usa !perfil ou !perfil2 pra ver.")
+    await ctx.send("Decoração atualizada! Usa !perfil ou !perfil2 pra ver.")
 
 async def enviar_perfil(ctx, alvo, decorado=False):
     perfil = pegar_dados(alvo.id)
@@ -138,7 +138,7 @@ async def enviar_perfil(ctx, alvo, decorado=False):
     if alvo.joined_at:
         entrou = alvo.joined_at.strftime("%d/%m/%Y - %H:%M:%S")
     else:
-        entrou = "Nao encontrado"
+        entrou = "Não encontrado"
     if decorado:
         titulo = f"PERFIL DECORADO DE {alvo.display_name}"
         cor = discord.Color.purple()
@@ -154,16 +154,15 @@ async def enviar_perfil(ctx, alvo, decorado=False):
     embed.add_field(name="Subcargos:", value=get_subcargos(alvo), inline=False)
     embed.add_field(name="Patrulhamentos:", value=str(perfil["patrulhamentos"]), inline=True)
     embed.add_field(name="Treinos:", value=str(perfil["treinos"]), inline=True)
-    # --- DECORACAO AGORA APARECE NOS DOIS ---
-    embed.add_field(name="DECORACAO", value=perfil["decoracao"], inline=False)
+    embed.add_field(name="DECORAÇÃO", value=perfil["decoracao"], inline=False)
     if perfil["decoracao"].startswith("http"):
         embed.set_image(url=perfil["decoracao"])
     await ctx.send(embed=embed)
     if decorado:
-        painel = discord.Embed(title="PAINEL DE EDICAO - PERFIL2", color=discord.Color.orange())
+        painel = discord.Embed(title="PAINEL DE EDIÇÃO - PERFIL2", color=discord.Color.orange())
         painel.description = "Aqui tu edita teu perfil, e tu mesmo que coloca:"
-        painel.add_field(name="TAFs:", value=f"Tu ta com **{perfil.get('tafs', 0)}**\nSe tu fez 1, manda:\n`!settafs 1`", inline=False)
-        painel.add_field(name="DECORACAO:", value=f"Tu ta com: {perfil['decoracao']}\nPra mudar, manda:\n`!setdecoracao 👍🦸‍♂️👍`", inline=False)
+        painel.add_field(name="TAFs:", value=f"Tu tá com **{perfil.get('tafs', 0)}**\nSe tu fez 1, manda:\n`!settafs 1`", inline=False)
+        painel.add_field(name="DECORAÇÃO:", value=f"Tu tá com: {perfil['decoracao']}\nPra mudar, manda:\n`!setdecoracao 👍🦸‍♂️👍`", inline=False)
         painel.set_footer(text="Depois usa !perfil2 de novo pra ver como ficou")
         await ctx.send(embed=painel)
 
