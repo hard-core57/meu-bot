@@ -5,25 +5,19 @@ import os
 from flask import Flask
 from threading import Thread
 
-# --- Keep Alive pro Render Web Service ---
 app = Flask('')
-
 @app.route('/')
 def home():
     return "Bot online!"
-
 def run_web():
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
-
 Thread(target=run_web, daemon=True).start()
-# -----------------------------------------
 
 intents = discord.Intents.all()
-bot = commands.Bot(command_prefix=["!", ";"], intents=intents)
+bot = commands.Bot(command_prefix=["!", ";", "?"], intents=intents)
 
 ARQUIVO = "perfis.json"
-
 if not os.path.exists(ARQUIVO):
     with open(ARQUIVO, "w") as f:
         json.dump({}, f)
@@ -44,19 +38,48 @@ def pegar_dados(user_id):
         salvar(dados)
     return dados[uid]
 
-def get_subcargos(member):
-    mapa = {
-        111111111111111111: "ADM-V Administrador",
-        222222222222222222: "AFEx Afiliados",
-        333333333333333333: "DPT-ADV Departamento",
-        444444444444444444: "DPT-AV Departamento",
-        555555555555555555: "DPT-PN Departamento",
-        666666666666666666: "DPT-RV Departamento",
-    }
+CARGOS_HIERARQUIA = ["CR", "CRD", "DN", "CMT", "SCMT", "AE", "STA", "CO", "CI", "EC", "OR", "TM", "AP", "CNDT"]
+TAF_CARGOS = ["TAF", "TAF-SUP", "EQAT", "CFN", "CD"]
+
+def pegar_cargo_principal(member):
+    nomes = [r.name for r in member.roles]
+    for sigla in CARGOS_HIERARQUIA:
+        for nome in nomes:
+            if sigla.lower() in nome.lower():
+                return nome
+    return "Sem cargo"
+
+def get_tafs(member):
     lista = []
     for cargo in member.roles:
-        if cargo.id in mapa:
-            lista.append(mapa[cargo.id])
+        nome = cargo.name
+        for taf in TAF_CARGOS:
+            if taf.lower() in nome.lower():
+                lista.append(f"• {nome}")
+                break
+    if len(lista) == 0:
+        return "Nenhum TAF"
+    return "\n".join(lista)
+
+def get_subcargos(member):
+    principal = pegar_cargo_principal(member)
+    lista = []
+    for cargo in member.roles:
+        nome = cargo.name
+        if nome == "@everyone":
+            continue
+        if nome == principal:
+            continue
+        if "-----" in nome or "----" in nome:
+            continue
+        eh_taf = False
+        for taf in TAF_CARGOS:
+            if taf.lower() in nome.lower():
+                eh_taf = True
+                break
+        if eh_taf:
+            continue
+        lista.append(f"• {nome}")
     if len(lista) == 0:
         return "Nenhum subcargo"
     return "\n".join(lista)
@@ -69,7 +92,6 @@ async def patrulhamentos(ctx, *, texto="Sem descricao"):
     perfil["patrulhamentos"] += 1
     dados[uid] = perfil
     salvar(dados)
-
     embed = discord.Embed(title="PATRULHAMENTO REGISTRADO", color=discord.Color.green())
     embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
     embed.add_field(name="Por:", value=ctx.author.mention, inline=False)
@@ -86,7 +108,6 @@ async def treinos(ctx, *, texto="Sem descricao"):
     perfil["treinos"] += 1
     dados[uid] = perfil
     salvar(dados)
-
     embed = discord.Embed(title="TREINO REGISTRADO", color=discord.Color.blue())
     embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
     embed.add_field(name="Por:", value=ctx.author.mention, inline=False)
@@ -107,11 +128,13 @@ async def setdecoracao(ctx, *, decoracao):
 
 async def enviar_perfil(ctx, alvo, decorado=False):
     perfil = pegar_dados(alvo.id)
-    cargos = [c.mention for c in alvo.roles if c.name != "@everyone"]
-    if len(cargos) == 0:
-        cargos_txt = "Nenhum"
+    cargo_principal = pegar_cargo_principal(alvo)
+
+    # --- DATA E HORA QUE ENTROU ---
+    if alvo.joined_at:
+        entrou = alvo.joined_at.strftime("%d/%m/%Y - %H:%M:%S")
     else:
-        cargos_txt = " ".join(cargos)
+        entrou = "Nao encontrado"
 
     if decorado:
         titulo = f"PERFIL DECORADO DE {alvo.display_name}"
@@ -123,7 +146,9 @@ async def enviar_perfil(ctx, alvo, decorado=False):
     embed = discord.Embed(title=titulo, color=cor)
     embed.set_thumbnail(url=alvo.display_avatar.url)
     embed.add_field(name="Nome:", value=alvo.mention, inline=False)
-    embed.add_field(name="Cargos:", value=cargos_txt, inline=False)
+    embed.add_field(name="Cargos:", value=cargo_principal, inline=False)
+    embed.add_field(name="Quando entrou:", value=entrou, inline=False)
+    embed.add_field(name="TAFs:", value=get_tafs(alvo), inline=False)
     embed.add_field(name="Subcargos:", value=get_subcargos(alvo), inline=False)
     embed.add_field(name="Patrulhamentos:", value=str(perfil["patrulhamentos"]), inline=True)
     embed.add_field(name="Treinos:", value=str(perfil["treinos"]), inline=True)
