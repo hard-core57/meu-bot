@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 import json
 import os
+import re
 from flask import Flask
 from threading import Thread
 
@@ -41,16 +42,27 @@ def pegar_dados(user_id):
         salvar(dados)
     return dados[uid]
 
-# ORDEM CERTA: CO ANTES DE STA, pra nao pegar STA errado
 CARGOS_HIERARQUIA = ["CR", "CRD", "DN", "CMT", "SCMT", "AE", "CO", "STA", "CI", "EC", "OR", "TM", "AP", "CNDT"]
 
+def pegar_tag(nome_cargo):
+    m = re.search(r"[〔『\[](.*?)[〕』\]]", nome_cargo)
+    if m:
+        return m.group(1).strip().upper()
+    return None
+
 def pegar_cargo_principal(member):
-    nomes = [r.name for r in member.roles]
-    for sigla in CARGOS_HIERARQUIA:
-        for nome in nomes:
-            if sigla.lower() in nome.lower():
-                return nome
-    return "Sem cargo"
+    principais = []
+    for cargo in member.roles:
+        tag = pegar_tag(cargo.name)
+        if tag in CARGOS_HIERARQUIA:
+            principais.append(cargo)
+    if not principais:
+        return "Sem cargo"
+    for cargo in principais:
+        if pegar_tag(cargo.name) == "CO":
+            return cargo.name
+    principais.sort(key=lambda c: c.position, reverse=True)
+    return principais[0].name
 
 def get_subcargos(member):
     principal = pegar_cargo_principal(member)
@@ -68,7 +80,6 @@ def get_subcargos(member):
         return "Nenhum subcargo"
     return "\n".join(lista)
 
-# PATRULHAMENTO - AUTOMATICO: ;patrulhamento ou ;patrulhamentos ja soma +1
 @bot.command(name="patrulhamentos", aliases=["patrulhamento"])
 async def patrulhamentos(ctx, *, texto="Sem descricao"):
     dados = carregar()
@@ -85,7 +96,6 @@ async def patrulhamentos(ctx, *, texto="Sem descricao"):
     embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
 
-# TREINOS - AUTOMATICO: ;treinos ou ;treino ja soma +1
 @bot.command(name="treinos", aliases=["treino"])
 async def treinos(ctx, *, texto="Sem descricao"):
     dados = carregar()
@@ -102,7 +112,6 @@ async def treinos(ctx, *, texto="Sem descricao"):
     embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
 
-# TAFs - MANUAL: o membro que edita
 @bot.command(name="settafs")
 async def settafs(ctx, numero: int):
     dados = carregar()
@@ -113,7 +122,6 @@ async def settafs(ctx, numero: int):
     salvar(dados)
     await ctx.send(f"TAFs atualizado pra **{numero}**! Usa !perfil pra ver.")
 
-# DECORACAO - MANUAL: o membro que edita
 @bot.command(name="setdecoracao")
 async def setdecoracao(ctx, *, decoracao):
     dados = carregar()
@@ -122,7 +130,7 @@ async def setdecoracao(ctx, *, decoracao):
     perfil["decoracao"] = decoracao
     dados[uid] = perfil
     salvar(dados)
-    await ctx.send("Decoracao atualizada! Usa !perfil2 pra ver.")
+    await ctx.send("Decoracao atualizada! Usa !perfil ou !perfil2 pra ver.")
 
 async def enviar_perfil(ctx, alvo, decorado=False):
     perfil = pegar_dados(alvo.id)
@@ -131,14 +139,12 @@ async def enviar_perfil(ctx, alvo, decorado=False):
         entrou = alvo.joined_at.strftime("%d/%m/%Y - %H:%M:%S")
     else:
         entrou = "Nao encontrado"
-
     if decorado:
         titulo = f"PERFIL DECORADO DE {alvo.display_name}"
         cor = discord.Color.purple()
     else:
         titulo = f"PERFIL DE {alvo.display_name}"
         cor = discord.Color.gold()
-
     embed = discord.Embed(title=titulo, color=cor)
     embed.set_thumbnail(url=alvo.display_avatar.url)
     embed.add_field(name="Nome:", value=alvo.mention, inline=False)
@@ -148,17 +154,16 @@ async def enviar_perfil(ctx, alvo, decorado=False):
     embed.add_field(name="Subcargos:", value=get_subcargos(alvo), inline=False)
     embed.add_field(name="Patrulhamentos:", value=str(perfil["patrulhamentos"]), inline=True)
     embed.add_field(name="Treinos:", value=str(perfil["treinos"]), inline=True)
-    if decorado:
-        embed.add_field(name="DECORACAO", value=perfil["decoracao"], inline=False)
-        if perfil["decoracao"].startswith("http"):
-            embed.set_image(url=perfil["decoracao"])
+    # --- DECORACAO AGORA APARECE NOS DOIS ---
+    embed.add_field(name="DECORACAO", value=perfil["decoracao"], inline=False)
+    if perfil["decoracao"].startswith("http"):
+        embed.set_image(url=perfil["decoracao"])
     await ctx.send(embed=embed)
-
     if decorado:
         painel = discord.Embed(title="PAINEL DE EDICAO - PERFIL2", color=discord.Color.orange())
         painel.description = "Aqui tu edita teu perfil, e tu mesmo que coloca:"
         painel.add_field(name="TAFs:", value=f"Tu ta com **{perfil.get('tafs', 0)}**\nSe tu fez 1, manda:\n`!settafs 1`", inline=False)
-        painel.add_field(name="DECORACAO:", value=f"Tu ta com: {perfil['decoracao']}\nPra mudar, manda:\n`!setdecoracao 👍🦸‍♂️👍`\nPode colocar o que tu quiser: emoji, texto, link de imagem", inline=False)
+        painel.add_field(name="DECORACAO:", value=f"Tu ta com: {perfil['decoracao']}\nPra mudar, manda:\n`!setdecoracao 👍🦸‍♂️👍`", inline=False)
         painel.set_footer(text="Depois usa !perfil2 de novo pra ver como ficou")
         await ctx.send(embed=painel)
 
