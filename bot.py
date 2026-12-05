@@ -1,80 +1,68 @@
-import os
 import discord
 from discord.ext import commands
-from flask import Flask
-from threading import Thread
+import json, os
 
-# --- KEEP ALIVE P/ RENDER ---
-app = Flask(__name__)
+intents = discord.Intents.all()
+bot = commands.Bot(command_prefix=["!", ";"], intents=intents)
 
-@app.route('/')
-def home():
-    return "Bot online!"
+# --- BANCO SIMPLES ---
+ARQUIVO = "perfis.json"
+if not os.path.exists(ARQUIVO):
+    with open(ARQUIVO, "w") as f: json.dump({}, f)
 
-def run_flask():
-    app.run(host="0.0.0.0", port=10000)
+def carregar():
+    with open(ARQUIVO) as f: return json.load(f)
+def salvar(dados):
+    with open(ARQUIVO, "w") as f: json.dump(dados, f, indent=4)
 
-def keep_alive():
-    Thread(target=run_flask, daemon=True).start()
+def pegar_dados(user_id):
+    dados = carregar()
+    uid = str(user_id)
+    if uid not in dados:
+        dados[uid] = {"patrulhamentos": 0, "treinos": 0, "decoracao": "Sem decoração ainda."}
+        salvar(dados)
+    return dados[uid]
 
-# --- BOT ---
-intents = discord.Intents.default()
-intents.message_content = True
-intents.members = True
+def get_subcargos(member):
+    # IDs DOS SUBCARGOS - TROCA PELOS TEUS
+    mapa = {
+        111111111111111111: "〔ADM-V〕 Administrador de ...",
+        222222222222222222: "〔AFEx〕 Afiliados",
+        333333333333333333: "〔DPT-ADV〕 Departamento ...",
+        444444444444444444: "〔DPT-AV〕 Departamento de...",
+        555555555555555555: "〔DPT-PN〕 Departamento de...",
+        666666666666666666: "〔DPT-RV〕 Departamento d...",
+    }
+    lista = []
+    for cargo in member.roles:
+        if cargo.id in mapa:
+            lista.append(mapa[cargo.id])
+    return "\n".join(lista) if lista else "Nenhum subcargo"
 
-# CORRIGIDO: aceita ! e ?
-bot = commands.Bot(command_prefix=["!", "?"], intents=intents, help_command=None)
+# --- ;patrulhamentos ---
+@bot.command(name="patrulhamentos")
+async def patrulhamentos(ctx, *, texto="Sem descrição"):
+    dados = carregar()
+    uid = str(ctx.author.id)
+    perfil = pegar_dados(uid)
+    perfil["patrulhamentos"] += 1
+    dados[uid] = perfil
+    salvar(dados)
 
-@bot.event
-async def on_ready():
-    print(f"Bot online como {bot.user}")
-
-# --- REGISTRO ---
-registrados = set()
-
-@bot.event
-async def on_message(message):
-    if message.author.bot:
-        return
-
-    # CORRIGIDO: repassa pros comandos, senão !painel nunca responde
-    await bot.process_commands(message)
-
-@bot.command(name="painel")
-async def painel(ctx):
-    embed = discord.Embed(
-        title="📋 PAINEL CYBER",
-        description="Use os comandos abaixo:",
-        color=0x00FF00
-    )
-    embed.add_field(name="!registrar", value="Se registrar no sistema", inline=False)
-    embed.add_field(name="!perfil", value="Ver seu perfil", inline=False)
-    embed.add_field(name="!cyber", value="Falar com a IA", inline=False)
+    embed = discord.Embed(title="🛡️ PATRULHAMENTO REGISTRADO", color=discord.Color.green())
+    embed.set_author(name=ctx.author.display_name, icon_url=ctx.author.display_avatar.url)
+    embed.add_field(name="Por:", value=ctx.author.mention, inline=False)
+    embed.add_field(name="Relatório:", value=texto, inline=False)
+    embed.add_field(name="Total:", value=f"{perfil['patrulhamentos']} patrulhamentos", inline=False)
+    embed.set_thumbnail(url=ctx.author.display_avatar.url)
     await ctx.send(embed=embed)
 
-@bot.command(name="registrar")
-async def registrar(ctx):
-    if ctx.author.id in registrados:
-        await ctx.send(f"{ctx.author.mention} tu já tá registrado!")
-        return
-
-    registrados.add(ctx.author.id)
-    await ctx.send(f"✅ {ctx.author.mention} registrado com sucesso! Agora usa `!painel`")
-
-@bot.command(name="perfil")
-async def perfil(ctx):
-    status = "✅ Registrado" if ctx.author.id in registrados else "❌ Não registrado"
-    await ctx.send(f"👤 {ctx.author.mention}\nStatus: {status}")
-
-@bot.command(name="cyber")
-async def cyber(ctx, *, texto=None):
-    if not texto:
-        await ctx.send("Fala aí, usa assim: `!cyber oi tudo bem?`")
-        return
-    await ctx.send(f"🤖 Cyber: Recebi sua mensagem: `{texto}`")
-
-# --- INICIA ---
-keep_alive()
-TOKEN = os.getenv("DISCORD_TOKEN")
-print("TOKEN ENCONTRADO" if TOKEN else "TOKEN NÃO ENCONTRADO")
-bot.run(TOKEN)
+# --- ;treinos ---
+@bot.command(name="treinos")
+async def treinos(ctx, *, texto="Sem descrição"):
+    dados = carregar()
+    uid = str(ctx.author.id)
+    perfil = pegar_dados(uid)
+    perfil["treinos"] += 1
+    dados[uid] = perfil
+    salvar(dados
