@@ -2,6 +2,22 @@ import discord
 from discord.ext import commands
 import json
 import os
+from flask import Flask
+from threading import Thread
+
+# --- Keep Alive pro Render Web Service ---
+app = Flask('')
+
+@app.route('/')
+def home():
+    return "Bot online!"
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+Thread(target=run_web, daemon=True).start()
+# -----------------------------------------
 
 intents = discord.Intents.all()
 bot = commands.Bot(command_prefix=["!", ";"], intents=intents)
